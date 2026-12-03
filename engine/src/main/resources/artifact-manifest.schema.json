@@ -1,0 +1,79 @@
+{
+  "$schema": "urn:allinmc:loom:schema:path:v1",
+  "$id": "https://allinmc.cn/schemas/artifact-manifest.schema.json",
+  "title": "AllinMC Loom Artifact Invocation Manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "invocationId", "target", "status"],
+  "properties": {
+    "schema": {"type": "integer", "const": 1},
+    "invocationId": {"$ref": "#/$defs/token"},
+    "target": {"$ref": "#/$defs/token"},
+    "status": {"enum": ["PREPARED", "VERIFIED", "COMMITTED", "FAILED"]},
+    "artifact": {"anyOf": [{"$ref": "#/$defs/artifact"}, {"type": "null"}]},
+    "inputs": {"anyOf": [{"$ref": "#/$defs/inputs"}, {"type": "null"}]},
+    "diagnostic": {"anyOf": [{"$ref": "#/$defs/diagnostic"}, {"type": "null"}]}
+  },
+  "allOf": [
+    {
+      "if": {"required": ["status"], "properties": {"status": {"enum": ["VERIFIED", "COMMITTED"]}}},
+      "then": {"required": ["artifact"]}
+    },
+    {
+      "if": {"required": ["status"], "properties": {"status": {"const": "FAILED"}}},
+      "then": {"required": ["diagnostic"]}
+    },
+    {
+      "if": {"required": ["status"], "properties": {"status": {"enum": ["PREPARED", "VERIFIED", "COMMITTED"]}}},
+      "then": {"not": {"required": ["diagnostic"]}}
+    }
+  ],
+
+  "$defs": {
+    "token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "allinmcPath": "artifactToken"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "allinmcPath": "artifactRelative"
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["storageKind", "relativePath", "sha256", "size"],
+      "properties": {
+        "storageKind": {"enum": ["SHARED", "PRIVATE"]},
+        "relativePath": {"$ref": "#/$defs/relativePath"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "size": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807}
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inputKey": {"$ref": "#/$defs/sha256"},
+        "planSha256": {"$ref": "#/$defs/sha256"},
+        "targetIdentity": {"$ref": "#/$defs/token"}
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "fieldPath", "message"],
+      "properties": {
+        "code": {"type": "string", "minLength": 1, "maxLength": 128},
+        "fieldPath": {"type": "string", "minLength": 1, "maxLength": 512},
+        "message": {"type": "string", "minLength": 1, "maxLength": 4096}
+      }
+    }
+  }
+}
