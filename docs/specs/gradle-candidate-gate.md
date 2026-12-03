@@ -15,7 +15,7 @@
 
 只有显式候选入口启用写仓。候选 ID 必须为受限单段名称；写入实现限定的候选根下按调用独占的私有工作区及新建 `file:` 仓（子目录 `repository/`），实际位置按任务日志或 `MavenCandidate` 源码定义查阅。普通构建、运行布局、已有候选和 Maven Local 不变。本门禁不是正式发行或后端支持认证；不远程发布或上传候选，不从候选构建模组，不触发 Mojang/Fabric 正式输入或游戏进程，不验证跨平台或锁定构件离线复用。
 
-仓库维护入口由 `build-logic/` 组合构建提供，取舍见 [ADR-0006](../adr/README.md#adr-0006)。三个模块各自配置发布，根入口只通过任务路径编排。按[维护命令](../../CONTRIBUTING.md#fr-27-本地-maven-候选门禁)准备固定的普通消费依赖镜像并执行 `:verifyMavenCandidate`；该任务在同一次离线 strict 调用中依赖 `:publishMavenCandidate`。不从归档脚本或旧根目录读取构建输入。
+仓库维护入口由 `build-logic/` 组合构建提供，取舍见 [ADR-0006](../adr/0006-kotlin-candidate-build-logic.md)。三个模块各自配置发布，根入口只通过任务路径编排。按[维护命令](../../CONTRIBUTING.md#fr-27-本地-maven-候选门禁)准备固定的普通消费依赖镜像并执行 `:verifyMavenCandidate`；该任务在同一次离线 strict 调用中依赖 `:publishMavenCandidate`。不从归档脚本或旧根目录读取构建输入。
 
 ## 3. 设计（怎么做）
 

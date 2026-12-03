@@ -17,7 +17,7 @@
 
 ### 随包 Schema 的离线路径断言
 
-按 [ADR-0007](adr/README.md#adr-0007)，以下四份 `engine` 随包 Schema 使用 Draft 2020-12 路径方言，仓库源文件位置如下：
+按 [ADR-0007](adr/0007-offline-path-schema-assertions.md)，以下四份 `engine` 随包 Schema 使用 Draft 2020-12 路径方言，仓库源文件位置如下：
 
 - `engine/src/main/resources/mapping-lock.schema.json`：fixture 映射锁 v1。
 - `engine/src/main/resources/build-plan.schema.json`：规范计划 v1。

@@ -24,7 +24,7 @@ AllinMC Loom 是独立的 Gradle 插件与构建基础设施，不是现有 Loom
 
 依赖方向固定为 `gradle-plugin -> engine -> api/model`。后端实现公共 SPI 并依赖模型/API；规划器不依赖 Gradle Project 或 Task。仓库沿用四个 Gradle 子项目：`api-model`、`engine`、`gradle-plugin` 和 `integration-tests`；每个子项目在自身构建脚本中配置 Java 17、格式化、静态检查和测试，根脚本不通过 `subprojects {}` 或 `allprojects {}` 触碰其他项目；后续只有在 API 稳定、依赖隔离或发布边界形成时才拆分模块。
 
-根 Gradle 设置 `settings.gradle.kts` 通过 `pluginManagement.includeBuild("build-logic")` 加载构建专用的 Kotlin 组合构建 `build-logic/`。约定插件用 Kotlin DSL 接线，类型化任务承载候选门禁；它独立于现有四个子项目，Kotlin 构建工具和核验依赖不进入候选产品 JAR 或 POM。普通构建不启用候选写仓。取舍见 [ADR-0006](docs/adr/README.md#adr-0006)。
+根 Gradle 设置 `settings.gradle.kts` 通过 `pluginManagement.includeBuild("build-logic")` 加载构建专用的 Kotlin 组合构建 `build-logic/`。约定插件用 Kotlin DSL 接线，类型化任务承载候选门禁；它独立于现有四个子项目，Kotlin 构建工具和核验依赖不进入候选产品 JAR 或 POM。普通构建不启用候选写仓。取舍见 [ADR-0006](docs/adr/0006-kotlin-candidate-build-logic.md)。
 
 模块内部按职责分包：`engine.internal` 内区分数据库、规划、fixture、源覆盖、映射、制品和 Fabric 运行实现，路径语法、诊断、摘要及 Schema 校验各有独立边界；`gradle.internal` 放插件实现细节——`gradle.internal.fabric` 收 Fabric 流水线 Task 与 Worker，`gradle.internal.fixture` 收 fixture 编排，`gradle.internal.loom` 收通用生命周期任务，`gradle.internal.service` 收 BuildService，插件根包仅保留 `AllinMcLoomPlugin`、`LoomExtension` 与 DSL 托管类型；`buildlogic.gate.artifact` 与 `buildlogic.gate.consumer` 分开制品核验和独立消费。Gradle 模块、依赖方向、公开类型 FQCN、公共 DSL／任务、托管类型和跨模块契约保持不变；`api-model` 的现有公开值类型不随实现迁包。`engine` 根包 38 个公开契约/门面的实现逻辑下沉 `engine.internal` 是进行中的独立切片，见 [ADR-0008](docs/adr/README.md#adr-0008)；下沉完成前 `engine` 根包仍承载部分实现与 package-private 协作类。
 
@@ -55,7 +55,7 @@ FR-27 的编译、重映射请求及结果使用 `api-model` 纯值模型，见 
 
 - **宿主文件**使用 Java 17 `Path` 表达路径和目录关系，用 `Files` 检查实际文件类型、符号链接与归属；词法 `normalize()` 不访问文件系统，不能代替实路径和所有权检查，也不改变既有不覆盖规则。
 - **地址和协议字段**分开校验：地址通过 `URI` 解析组成并按入口校验允许来源；可移植相对路径、归档条目和用作路径组件的逻辑标识按各协议的字面分段规则校验，不交给宿主平台解释，不用正则识别或脱敏路径。诊断只投影允许公开的逻辑字段，不回显宿主路径或原始异常文本。
-- 裁决见 [ADR-0007](docs/adr/README.md#adr-0007)，独立校验见[随包 Schema 注册契约](docs/API.md#随包-schema-的离线路径断言)。
+- 裁决见 [ADR-0007](docs/adr/0007-offline-path-schema-assertions.md)，独立校验见[随包 Schema 注册契约](docs/API.md#随包-schema-的离线路径断言)。
 
 ## 6. 部署
 

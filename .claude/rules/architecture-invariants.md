@@ -31,7 +31,7 @@
 ## 4. 技术栈锁定
 
 - Java/Kotlin Gradle 插件、多模块 Gradle 构建、Gradle TestKit、Worker API 和 Java Toolchains。
-- 仓库构建与验收统一使用 Gradle Kotlin DSL 和类型化的 `build-logic` 任务，不新增或调用 Python 脚本；本机归档不能作为构建输入。候选门禁见 [ADR-0006](../../docs/adr/README.md#adr-0006)。
+- 仓库构建与验收统一使用 Gradle Kotlin DSL 和类型化的 `build-logic` 任务，不新增或调用 Python 脚本；本机归档不能作为构建输入。候选门禁见 [ADR-0006](../../docs/adr/0006-kotlin-candidate-build-logic.md)。
 - 只使用现代公开 Gradle API：`tasks.register`、`TaskProvider`、托管属性、Worker API、Toolchains 和受支持的 BuildService。
 - Configuration Cache 兼容是强制要求；Isolated Projects 是一等设计约束和 CI 目标，但因 Gradle 当前仍为 incubating，不得宣称稳定支持。
 - Gradle 主机 JVM、编译工具链、后端 Worker JVM 和 Minecraft 运行时 JVM 必须独立建模。
