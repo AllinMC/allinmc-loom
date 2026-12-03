@@ -1,0 +1,24 @@
+# 独立候选消费者的固定普通运行依赖闭包：13 个坐标、21 个文件。
+# 每行仅为 Maven 相对路径；来源固定为 Maven Central，摘要只读取根 Gradle 校验表。
+# 不包含候选制品、游戏、官方映射、Loader 运行输入或条款文件。
+com/ethlo/time/itu/1.10.3/itu-1.10.3.jar
+com/ethlo/time/itu/1.10.3/itu-1.10.3.pom
+com/fasterxml/jackson/core/jackson-annotations/2.18.1/jackson-annotations-2.18.1.jar
+com/fasterxml/jackson/core/jackson-annotations/2.18.1/jackson-annotations-2.18.1.module
+com/fasterxml/jackson/core/jackson-core/2.18.1/jackson-core-2.18.1.jar
+com/fasterxml/jackson/core/jackson-core/2.18.1/jackson-core-2.18.1.module
+com/fasterxml/jackson/core/jackson-databind/2.18.1/jackson-databind-2.18.1.jar
+com/fasterxml/jackson/core/jackson-databind/2.18.1/jackson-databind-2.18.1.module
+com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.18.1/jackson-dataformat-yaml-2.18.1.jar
+com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.18.1/jackson-dataformat-yaml-2.18.1.module
+com/fasterxml/jackson/jackson-bom/2.18.1/jackson-bom-2.18.1.pom
+com/fasterxml/jackson/jackson-parent/2.18.1/jackson-parent-2.18.1.pom
+com/fasterxml/oss-parent/61/oss-parent-61.pom
+com/networknt/json-schema-validator/1.5.6/json-schema-validator-1.5.6.jar
+com/networknt/json-schema-validator/1.5.6/json-schema-validator-1.5.6.pom
+org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.jar
+org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.pom
+org/slf4j/slf4j-bom/2.0.16/slf4j-bom-2.0.16.pom
+org/slf4j/slf4j-parent/2.0.16/slf4j-parent-2.0.16.pom
+org/yaml/snakeyaml/2.3/snakeyaml-2.3.jar
+org/yaml/snakeyaml/2.3/snakeyaml-2.3.pom
