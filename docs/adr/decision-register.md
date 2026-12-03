@@ -135,9 +135,7 @@ Status: Accepted
 
 Status: Accepted
 
-FR-22 仍由原生任务图和 Worker API 执行，Gradle 在节点任务完成前等待 Worker。离线试验证明 Gradle 9.9.1 在构建服务首次注册时采样用量容量，注册后改公开属性不改变调度。允许本项目 `afterEvaluate` 只定稿 DSL 配额、通过公开三参 `registerIfAbsent` 首次注册逻辑/进程服务，并给已有节点声明 `usesService`；不在回调中注册任务、接边、访问其他项目或调度，不引入全局锁。坏值仍由 fixture 守门拒绝；配置缓存复用不需要重跑回调。详见 [FR-22 规格](../specs/phase-6-worker-execution.md#33-并发预算)。
-
-<a id="adr-019-fr-09b-engine-的共享对象发布与私有降级"></a>
+FR-22 仍由原生任务图和 Worker API 执行，Gradle 在节点任务完成前等待 Worker。离线试验证明 Gradle 9.9.1 在构建服务首次注册时采样用量容量，注册后改公开属性不改变调度。允许本项目 `afterEvaluate` 只定稿 DSL 配额、通过公开三参 `registerIfAbsent` 首次注册逻辑/进程服务，并给已有节点声明 `usesService`；不在回调中注册任务、接边、访问其他项目或调度，不引入全局锁。坏值仍由 fixture 守门拒绝；配置缓存复用不需要重跑回调。详见 [FR-22 规格](../specs/worker-execution.md#33-并发预算)。
 
 ## ADR-019: FR-24 engine 的共享对象发布与私有降级
 
@@ -145,9 +143,7 @@ Status: Accepted
 
 FR-24 只在 `engine` 提供不依赖 Gradle 的内部发布协议。调用方显式提供对象根、调用 ID、目标 token、可选的已知 `ArtifactDigest`、JAR 限制和发布模式；协议在调用级目录创建 owner marker，并拒绝接管既有不匹配目录。暂存文件必须位于当前目标 `work/`，以 NOFOLLOW 路径检查、大小限制、可读 ZIP 中央目录、必需 manifest 和 SHA-256 完成验证。
 
-共享发布只使用同 FileStore 的已验证普通暂存文件和不覆盖的硬链接 create-if-absent 竞争；终点已存在时必须复验完整内容，损坏对象、权限/空间/未知 I/O 不得伪装成共享不支持。只有明确不支持共享原语、跨 FileStore 或调用方选择 PRIVATE 时，才允许在当前目标 `outputs/` 写入独占副本并原子发布。AUTO 仅在共享不支持时降级；正确性不依赖锁、single-flight、输入键索引或实际去重。FR-24 不接入正式 `loomBuild`、manifest、远程缓存或真实工具链；Windows/macOS 和高并发压力证据另行补充。详见 [FR-24 规格](../specs/phase-7-artifact-publication.md)。
-
-<a id="adr-020-fr-09c-两阶段原子清单与保守恢复"></a>
+共享发布只使用同 FileStore 的已验证普通暂存文件和不覆盖的硬链接 create-if-absent 竞争；终点已存在时必须复验完整内容，损坏对象、权限/空间/未知 I/O 不得伪装成共享不支持。只有明确不支持共享原语、跨 FileStore 或调用方选择 PRIVATE 时，才允许在当前目标 `outputs/` 写入独占副本并原子发布。AUTO 仅在共享不支持时降级；正确性不依赖锁、single-flight、输入键索引或实际去重。FR-24 不接入正式 `loomBuild`、manifest、远程缓存或真实工具链；Windows/macOS 和高并发压力证据另行补充。详见 [FR-24 规格](../specs/artifact-publication.md)。
 
 ## ADR-020: FR-25 两阶段原子清单与保守恢复
 
@@ -155,7 +151,7 @@ Status: Accepted
 
 FR-25 只在 `engine` 增加每调用/每目标的不可变 JSON 清单、显式 `finalize`/`abandon` 和只读恢复分类，不接入正式 Gradle 任务、公共报告、远程缓存或 GC。清单在最终路径同目录写入唯一临时文件，完整状态经过 owner marker、归属、路径、对象类型、长度、SHA-256 和 JAR 格式复验后，以不覆盖语义发布；已存在一致清单只允许幂等复用，冲突或损坏清单不得覆盖。
 
-重启默认只读分类为 `COMMITTED`、`INCOMPLETE`、`CORRUPT`、`UNKNOWN`。协议不依据 PID、mtime、目录年龄或进程存活猜测调用已死亡，因此不自动接管、续跑、清理或 GC。`finalize` 只能处理请求明确绑定且重新验证通过的调用；`abandon` 只能删除当前调用明确绑定的临时路径，保留共享对象、已提交副本和其他调用，清理失败必须可观察。当前先验收 Linux 独立进程中断/恢复；Windows/macOS 和至少 32 个独立进程压力作为后续补验，不得把 Linux 证据外推为跨平台通过。详见 [FR-25 规格](../specs/phase-7-invocation-recovery.md)。
+重启默认只读分类为 `COMMITTED`、`INCOMPLETE`、`CORRUPT`、`UNKNOWN`。协议不依据 PID、mtime、目录年龄或进程存活猜测调用已死亡，因此不自动接管、续跑、清理或 GC。`finalize` 只能处理请求明确绑定且重新验证通过的调用；`abandon` 只能删除当前调用明确绑定的临时路径，保留共享对象、已提交副本和其他调用，清理失败必须可观察。当前先验收 Linux 独立进程中断/恢复；Windows/macOS 和至少 32 个独立进程压力作为后续补验，不得把 Linux 证据外推为跨平台通过。详见 [FR-25 规格](../specs/invocation-recovery.md)。
 
 ## ADR-021: 真实 remap 仅在 process-isolated Worker 执行
 
@@ -183,9 +179,7 @@ Status: Accepted（第一正式来源切片已通过联网构件构建与离线�
 
 - **背景**：ADR-017 的 fixture 锁 v1 只支持 `fixture://`；直接允许 HTTPS 会放宽 v1 的来源与重放契约。
 - **决策**：采用独立 v2 `gradle/allinmc-loom.fabric-mapping.lock`，绑定精确 Fabric Meta 与 Intermediary `-v2.jar`/`.sha256` 来源、实际 SHA-256 和 `official → intermediary` 转换。只允许受控官方 HTTPS，不接受重定向、本地文件、任意主机或 `latest`。只有显式 `loomUpdateFabricMappingLock` 可更新 v2；普通 `loomBuildFabric` 只读在线重放，不修改任何锁。v1、既有 fixture 锁任务语义和 `loomBuildFixture` 保持不变，不自动迁移或回退。
-- **后果**：对 ADR-022 的任务注册与模式边界作修正：固定注册可发现，启用控制执行；默认关闭，`local` 保留 preview，`real` 单独 opt-in。本批不复用离线缓存；失配或离线 fail closed，不发布成功清单。失败隔离、Configuration Cache、Isolated Projects 和公开 Worker 门禁见[切片规格](../specs/phase-8-fabric-target.md#814-fr-27-第一正式来源切片)。
-
-<a id="fr-10b-source-overlay-接线核对延续-adr-004adr-016"></a>
+- **后果**：对 ADR-022 的任务注册与模式边界作修正：固定注册可发现，启用控制执行；默认关闭，`local` 保留 preview，`real` 单独 opt-in。本批不复用离线缓存；失配或离线 fail closed，不发布成功清单。失败隔离、Configuration Cache、Isolated Projects 和公开 Worker 门禁见[切片规格](../specs/fabric-target.md#814-fr-27-第一正式来源切片)。
 
 ## FR-27 Source Overlay 接线核对（延续 ADR-004/ADR-016）
 
@@ -193,4 +187,4 @@ Status: Accepted（第一正式来源切片已通过联网构件构建与离线�
 
 选中视图仅在调用级唯一工作区物化，冲突先于正式准备阻断；编译、打包、发布通过托管输入和逐级复验贯通 manifest 正文摘要、包/FR-25 Fabric sidecar 的 `overlay:sha256:` 身份及正式 plan/inputKey。不合并单份 `fabric.mod.json`，不新增运行时、其他 Loader、通用 `loomBuild`、Yarn 或离线缓存复用。
 
-完整合同与本轮独立门禁见 [§8.15](../specs/phase-8-fabric-target.md#815-fr-27-source-overlay-正式链接线)。接线阶段的专项、全量回归、静态检查及联网 Overlay 构件验收保留为历史结果；配置缓存二次复用来自离线 TestKit 修改选中资源后的双跑，历史联网只验证 Isolated Projects 下首次保存与构件发布，SEC-001 修复本轮未联网复跑。原扫描发现的 `SEC-001` 中危可用性风险已通过解析动作预算与流式摘要修复，本轮窄测、专项、全量离线回归与同范围独立只读复扫已通过。预算细节仅以 [Phase 3 §3.3–§3.4](../specs/phase-3-source-overlay.md#33-解析算法) 为真源，不改已接受 ADR 正文；不承诺限制 Gradle 输入指纹，也不宣称整仓安全全绿。第一正式来源切片的历史通过结果不外推至本轮，当前结果也不构成正式 Fabric 支持或全生命周期验收。
+完整合同与本轮独立门禁见 [§8.15](../specs/fabric-target.md#815-fr-27-source-overlay-正式链接线)。接线阶段的专项、全量回归、静态检查及联网 Overlay 构件验收保留为历史结果；配置缓存二次复用来自离线 TestKit 修改选中资源后的双跑，历史联网只验证 Isolated Projects 下首次保存与构件发布，SEC-001 修复本轮未联网复跑。原扫描发现的 `SEC-001` 中危可用性风险已通过解析动作预算与流式摘要修复，本轮窄测、专项、全量离线回归与同范围独立只读复扫已通过。预算细节仅以 [Phase 3 §3.3–§3.4](../specs/source-overlay.md#33-解析算法) 为真源，不改已接受 ADR 正文；不承诺限制 Gradle 输入指纹，也不宣称整仓安全全绿。第一正式来源切片的历史通过结果不外推至本轮，当前结果也不构成正式 Fabric 支持或全生命周期验收。

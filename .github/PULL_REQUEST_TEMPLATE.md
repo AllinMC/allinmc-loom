@@ -8,8 +8,6 @@
 - [ ] revert 回滚
 - [ ] docs / chore / 其他
 
-<a id="防漂移自检见-docscontributingmd-与-clauderules"></a>
-
 ## 防漂移自检（见 CONTRIBUTING.md 与 .claude/rules/）
 - [ ] 方向一致：已读相关 PRD / ARCHITECTURE / ADR，未静默违背既定决策
 - [ ] 范围合规：未夹带 P2/P3 能力或镀金（scope-discipline）

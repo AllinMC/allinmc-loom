@@ -34,7 +34,7 @@ AllinMC Loom 是独立的 Gradle 插件与构建基础设施，不是现有 Loom
 
 FR-27 的编译、重映射请求及结果使用 `api-model` 纯值模型，见 [FR-32 执行边界](#fr-32-编译重映射与打包边界)。
 
-缓存身份采用规范化序列化和 SHA-256 分层键；调用 ID、时间、PID、机器名和临时绝对路径不进入可复用内容键。FR-23 已在 `engine` 锁定纯值规范输入键：按分域字段白名单生成规范字节和 SHA-256，拒绝不完整或不透明输入。FR-24 在 `engine` 提供显式对象根、调用级工作区认领、受控 JAR 校验、内容寻址共享对象和私有副本降级；原语自身不负责 Gradle 接线、远程缓存、调用清单或真实 compiler/remapper/toolchain，由 Fabric 专用发布编排复用，不形成通用 `loomBuild`。详细契约分别见 [FR-23 缓存键字段](docs/specs/phase-7-cache-key.md#32-分域字段白名单)、[FR-24 工作区与对象目录](docs/specs/phase-7-artifact-publication.md#2-需求与范围)、[FR-25 调用清单布局与字段](docs/specs/phase-7-invocation-recovery.md#3-清单模型)，以及 [Phase 2 版本数据库快照](docs/specs/phase-2-version-database.md#31-快照与模型边界)。
+缓存身份采用规范化序列化和 SHA-256 分层键；调用 ID、时间、PID、机器名和临时绝对路径不进入可复用内容键。FR-23 已在 `engine` 锁定纯值规范输入键：按分域字段白名单生成规范字节和 SHA-256，拒绝不完整或不透明输入。FR-24 在 `engine` 提供显式对象根、调用级工作区认领、受控 JAR 校验、内容寻址共享对象和私有副本降级；原语自身不负责 Gradle 接线、远程缓存、调用清单或真实 compiler/remapper/toolchain，由 Fabric 专用发布编排复用，不形成通用 `loomBuild`。详细契约分别见 [FR-23 缓存键字段](docs/specs/cache-key.md#32-分域字段白名单)、[FR-24 工作区与对象目录](docs/specs/artifact-publication.md#2-需求要什么)、[FR-25 调用清单布局与字段](docs/specs/invocation-recovery.md#3-清单模型)，以及 [Phase 2 版本数据库快照](docs/specs/version-database.md#31-快照与模型边界)。
 
 ## 4. 接口
 
@@ -61,7 +61,7 @@ FR-27 的编译、重映射请求及结果使用 `api-model` 纯值模型，见 
 
 交付物是 Gradle 插件及其 Maven/Gradle 构建产物。插件运行在用户的 Gradle 构建进程和受控 Worker/工具进程中，不部署常驻服务。构建所需元数据和构件可来自已验证的公开来源或本地缓存；锁定的离线构建不得依赖实时网络。
 
-维护者的 [Maven 候选门禁](docs/specs/fr-10b-2h-gradle-candidate-gate.md#验收与证据)由三个生产模块各自声明 publication；根 `:verifyMavenCandidate` 通过任务依赖接上 `:publishMavenCandidate`，生产与核验在同一次 Gradle 调用完成。调用级 BuildService 记录目录归属、本轮严格 `validatePlugins` 报告和四个实际写仓凭证，不参与产品运行、跨调用共享或全局加锁。独立消费者仅使用候选与已校验外部两个文件仓，通过版本化 marker 安装；空仓负例、配置缓存双跑和仓不变性均满足才记录完成标记与证据索引。候选不代表正式发行或新的运行时支持。
+维护者的 [Maven 候选门禁](docs/specs/gradle-candidate-gate.md#5-验收标准)由三个生产模块各自声明 publication；根 `:verifyMavenCandidate` 通过任务依赖接上 `:publishMavenCandidate`，生产与核验在同一次 Gradle 调用完成。调用级 BuildService 记录目录归属、本轮严格 `validatePlugins` 报告和四个实际写仓凭证，不参与产品运行、跨调用共享或全局加锁。独立消费者仅使用候选与已校验外部两个文件仓，通过版本化 marker 安装；空仓负例、配置缓存双跑和仓不变性均满足才记录完成标记与证据索引。候选不代表正式发行或新的运行时支持。
 
 ## 7. 关键裁决与不做项
 
@@ -75,13 +75,11 @@ FR-17 当前实现纯 Planner 输入/输出模型和目标解析器：它只消�
 
 FR-18 已通过本地离线验收，未发版。`api-model` 定义只读图与结果，`engine` 负责构建和独立校验。构建器只展开同一请求中已解析的目标：先逐目标检查节点声明并排除不完整的片段，再将其余片段及显式上下文交给校验器。结构错误拒绝整图；即使部分节点已排好序，也不返回拓扑前缀。成功时，每一步从就绪节点中选 ID 最小者；报告环成员时不含仅被环阻塞的下游。
 
-Phase 5（FR-17、FR-18、FR-19）已通过本地离线汇总验收，未发版。[FR-19](docs/specs/phase-5-build-plan-json.md) 复用同一个不可变请求的一次目标解析及逐目标排除记录；只有 FR-18 的独立校验器接受整图后，`engine` 才按具名字段生成 `api-model` 的 `BuildPlan`。节点 ID、边端点与拓扑序直接取自已校验的图，不从 JSON 反算，也不开放从裸图生成计划的入口。投影不写绝对路径、provenance、时间戳或工作区。未知节点声明含机器路径时，FR-19 改用固定逻辑字段路径和不含原值的中文消息，再稳定排序；不丢诊断，也不改 FR-18 的返回值。
+Phase 5（FR-17、FR-18、FR-19）已通过本地离线汇总验收，未发版。[FR-19](docs/specs/build-plan-json.md) 复用同一个不可变请求的一次目标解析及逐目标排除记录；只有 FR-18 的独立校验器接受整图后，`engine` 才按具名字段生成 `api-model` 的 `BuildPlan`。节点 ID、边端点与拓扑序直接取自已校验的图，不从 JSON 反算，也不开放从裸图生成计划的入口。投影不写绝对路径、provenance、时间戳或工作区。未知节点声明含机器路径时，FR-19 改用固定逻辑字段路径和不含原值的中文消息，再稳定排序；不丢诊断，也不改 FR-18 的返回值。
 
-v1 计划的 JSON Schema（2020-12；仓库源文件 `engine/src/main/resources/build-plan.schema.json`）位于 `engine` JAR 根目录，文件名为 `build-plan.schema.json`；`BuildPlanBuilder` 生成计划时不读取该输出 Schema。Schema 只能离线检查形状，不能证明拓扑引用或摘要正确。规划器不探测 JDK、不读写文件或联网、不启动线程或进程，不执行节点、写工作区或实现构件缓存键，也不认定 fixture 对应的真实 Minecraft/Loader 组合受支持。调用与字节边界见 [API](docs/API.md#fr-19-规范-json-计划)，直接依赖与环诊断见 [FR-18 规格](docs/specs/phase-5-build-dag.md)。
+v1 计划的 JSON Schema（2020-12；仓库源文件 `engine/src/main/resources/build-plan.schema.json`）位于 `engine` JAR 根目录，文件名为 `build-plan.schema.json`；`BuildPlanBuilder` 生成计划时不读取该输出 Schema。Schema 只能离线检查形状，不能证明拓扑引用或摘要正确。规划器不探测 JDK、不读写文件或联网、不启动线程或进程，不执行节点、写工作区或实现构件缓存键，也不认定 fixture 对应的真实 Minecraft/Loader 组合受支持。调用与字节边界见 [API](docs/API.md#fr-19-规范-json-计划)，直接依赖与环诊断见 [FR-18 规格](docs/specs/build-dag.md)。
 
-[FR-08](docs/PRD.md#fr-08) 的 [Phase 6 本地离线汇总验收](CHANGELOG.md#phase-6-本地离线汇总验收)只覆盖 fixture 适配：配置期固定任务图与节点内 Worker 只演练 `unverified` fixture，不接入真实工具链或构件引擎。该历史结果不覆盖 Fabric 专用执行链。
-
-<a id="fr-08a离线-fixture-计划适配"></a>
+[FR-08](docs/PRD.md#4-功能需求fr) 的 [Phase 6 本地离线汇总验收](CHANGELOG.md#phase-6-本地离线汇总验收)只覆盖 fixture 适配：配置期固定任务图与节点内 Worker 只演练 `unverified` fixture，不接入真实工具链或构件引擎。该历史结果不覆盖 Fabric 专用执行链。
 
 ### FR-20：离线 fixture 计划适配
 
@@ -90,8 +88,6 @@ v1 计划的 JSON Schema（2020-12；仓库源文件 `engine/src/main/resources/
 - **发布**：输入或图校验失败不进入写出步骤。成功时，Gradle 任务将完整 JSON 暂存于目标文件同目录，再原子移动到调用级唯一工作区的 `build-plan.json`；不支持原子移动时失败，不做非原子降级。
 
 `loomPlan` 不执行构建节点。任务路径和错误边界见 [API](docs/API.md#loomplan)。
-
-<a id="fr-08b固定任务骨架与失败隔离"></a>
 
 ### FR-21：固定任务骨架与失败隔离
 
@@ -103,13 +99,11 @@ FR-21 已通过本地离线验收，未发版。配置期接线、计划检查�
 - **FR-21 验收时的行为**：可运行节点在 `@TaskAction` 内同步运算，不提交 Worker。默认 `failFast=false` 时，预期失败按状态传播，独立目标仍可继续，由聚合汇总后报错；当时 `failFast=true` 由检查任务以 `AICL-EXECUTION-POLICY-UNSUPPORTED` 拒绝，不是 FR-22 的现行行为。
 - **内部产物**：默认位于 `build/allinmc-loom/fixture-execution/<planId>/`，包括本次调用的受检计划和节点状态。不作为可复用构建缓存，也不是公共执行报告或稳定格式。
 
-历史接线、状态摘要与验收细节见 [FR-21 规格](docs/specs/phase-6-execution-skeleton.md)；现行调用与失败策略见 [`loomBuildFixture` API](docs/API.md#loombuildfixture)。
-
-<a id="fr-08c-worker-隔离与并发预算"></a>
+历史接线、状态摘要与验收细节见 [FR-21 规格](docs/specs/execution-skeleton.md)；现行调用与失败策略见 [`loomBuildFixture` API](docs/API.md#loombuildfixture)。
 
 ### FR-22 Worker 隔离与并发预算
 
-[FR-22](docs/specs/phase-6-worker-execution.md) 的 fixture 执行机制已通过本地离线验收。固定骨架和单次重放不变，不使用计划拓扑序另起调度循环。
+[FR-22](docs/specs/worker-execution.md) 的 fixture 执行机制已通过本地离线验收。固定骨架和单次重放不变，不使用计划拓扑序另起调度循环。
 
 - **先绑定再提交**：用配置期独立接入的本项目 `buildDirectory` 和本次 `planId` 派生预期路径，不从受检文件的父目录反推归属。任务先核对受检计划、槽位、节点与完整目标身份、实际直接前置状态和自己声明的输出。`NOT_PLANNED` 不读取未选前置；它与 `BLOCKED` 都由任务直接发布，不提交 Worker。
 - **提交与等待**：校验通过后，仅已计划且所有实际直接前置成功的节点提交 `WorkAction`，每个节点任务最多一项。除默认禁用的内部测试探针模式外，`WorkParameters` 只携带经验证的调用 ID、计划摘要、节点身份、按节点 ID 排序的实际成功前置 ID 与摘要、`fixtureFailure` / `failFast` 布尔快照和已绑定路径。不传 Gradle 模型或构建服务，不让 Worker 重读计划、fixture 或前置文件。提交后任务不显式调用 `await()`、不读写 Worker 结果；Gradle 在节点任务完成前等待 Worker 并传播异常。
@@ -124,31 +118,23 @@ FR-21 已通过本地离线验收，未发版。配置期接线、计划检查�
 - **项目级用量**：每个项目在本次调用使用一对无状态 `BuildService`，登记名由配额类别和构建内完整项目路径区分。Gradle 9.9.1 在首次注册时采样容量；按 [ADR-018](docs/adr/decision-register.md#adr-018-在本项目配置结束时注册-fixture-配额)，仅在本项目配置结束后首次以最终 DSL 容量注册服务，为已有节点声明 `usesService`，不创建节点或连边。每个节点声明逻辑槽，`COMPILE` 另声明进程槽。Gradle 持有并释放任务（含 Worker）的用量，不共享跨项目或跨调用的预算。计划、检查和聚合不占槽；未计划或阻断的节点可短暂占任务用量，但不会启动 Worker。没有插件调度循环、进程池或全局锁；容量及适用范围见 [API](docs/API.md#loombuildfixture)。
 - **发布与失败**：Worker 复用 `engine` 原有状态编码和实际直接前置摘要公式，原子发布节点独占的 `@OutputFile`。继续检查插件内部路径和符号链接，同目录暂存，不覆盖既有目标，不降级为非原子写入；异常仅清理本次操作的暂存。工作区服务只发调用 ID；同次调用各项目可共享 ID，但各自用本项目目录，即使配置缓存复用，新调用也用新 ID。主动停止在发布私有 `FAILED` 后把失败交给 Gradle，不接管调度或取消。
 
-<a id="fr-09bengine-本地构件发布"></a>
-
 ### FR-24：engine 本地构件发布
 
 FR-24 的发布协议保持在 `engine`，不携带 Gradle `Project`、`Task`、`Configuration` 或 `BuildService`。调用方显式传入对象根和调用/目标身份；发布器在 `invocations/<invocationId>/targets/<targetToken>/` 下创建 `work/` 与 `outputs/`，用 owner marker 排他认领调用目录，并对路径祖先、普通目录、符号链接和暂存位置执行 NOFOLLOW 检查。
 
 暂存 JAR 在发布前完成长度、受控 ZIP 中央目录、必需 manifest、条目限制和 SHA-256 验证。共享对象按摘要定位，先检查同一 `FileStore` 并运行真实硬链接能力探针，再以不覆盖的 create-if-absent 硬链接竞争发布；终点已有时复验内容而不是覆盖。共享能力明确不可用时，`AUTO` 才在当前目标 `outputs/` 生成独占私有副本；权限、空间、损坏对象和未知 I/O 失败闭锁。FR-24 不实现 manifest、恢复、GC、远程缓存、正式任务或真实工具链。
 
-<a id="fr-09cengine-调用清单与故障恢复"></a>
-
 ### FR-25：engine 调用清单与故障恢复
 
 FR-25 在 FR-24 之上增加每调用/每目标的两阶段原子清单，但仍不接正式 Gradle 任务。C1/C2 已在 engine 实现清单模型、规范 JSON 编解码、随包 Schema、pending/finalize、只读恢复分类和显式 abandon；C3 已完成 Linux 独立进程中断/重启、故障注入及同输入/不同输入各 32 JVM 压力验收。清单只使用可迁移相对路径和稳定输入身份，不写入绝对路径、PID、机器名、时间或随机运行时值；最终清单只能以不覆盖语义发布，状态从 `PREPARED` / `VERIFIED` 进入 `COMMITTED` 或 `FAILED`。
 
-重启默认只读分类为 `COMMITTED`、`INCOMPLETE`、`CORRUPT`、`UNKNOWN`，不依据 PID、mtime 或目录年龄自动接管、续跑、清理或 GC。显式 `finalize` 重新校验 owner marker、清单和对象后幂等发布最终清单；显式 `abandon` 只清理当前调用明确绑定的临时路径，保留共享对象、已提交副本和其他调用。Linux 已验收半写/started 后中断、清理失败注入、无效动作非零退出、恢复隔离及同输入/不同输入各 32 JVM 压力；Windows/macOS 另行补验。详见 [FR-25 规格](docs/specs/phase-7-invocation-recovery.md)。
-
-<a id="fr-10afixture-only-backend-spi"></a>
+重启默认只读分类为 `COMMITTED`、`INCOMPLETE`、`CORRUPT`、`UNKNOWN`，不依据 PID、mtime 或目录年龄自动接管、续跑、清理或 GC。显式 `finalize` 重新校验 owner marker、清单和对象后幂等发布最终清单；显式 `abandon` 只清理当前调用明确绑定的临时路径，保留共享对象、已提交副本和其他调用。Linux 已验收半写/started 后中断、清理失败注入、无效动作非零退出、恢复隔离及同输入/不同输入各 32 JVM 压力；Windows/macOS 另行补验。详见 [FR-25 规格](docs/specs/invocation-recovery.md)。
 
 ### FR-26：fixture-only Backend SPI
 
 FR-26 在 `api-model` 定义纯值 backend 请求、能力集合、四角色工具链实际描述、remap 决策、封闭 typed steps、解析结果和稳定诊断；`engine` 以显式 `FixtureBackendRegistry`/`FixtureBackendResolver` 选择 fixture backend。它不携带 Gradle Project/Task/Configuration，不访问文件/网络，不启动进程，也不注册正式任务。
 
 解析顺序固定为目标/profile/Loader 匹配、Java 四角色最低要求、required capabilities、remap 决策和步骤拓扑。能力、backend/step ID 和前置关系稳定排序；未知能力、非法前置、重复或循环步骤、工具链/能力/remap 冲突均返回稳定诊断。fixture 成功不是真实 Minecraft/Loader 支持证明；真实 Fabric 目标留给 FR-27。
-
-<a id="fr-10b-第一阶段fabric-fixture-only-边界"></a>
 
 ### FR-27 第一阶段：Fabric fixture-only 边界
 
@@ -158,8 +144,6 @@ FR-26 在 `api-model` 定义纯值 backend 请求、能力集合、四角色工�
 
 `FabricBuildResult` 的 `FIXTURE_ONLY` 仅表示 fixture 解析成功且保持 `UNVERIFIED`：`success=true`，清单不为 `COMMITTED`，构件为空；任何解析失败返回 `FAILED`，不得提交清单或携带构件。该批 fixture 验收不覆盖正式 Gradle 任务、compile/package/remap、Minecraft 进程、FR-24、FR-25 正式发布及任何 smoke；正式来源和 Linux 服务端各有独立边界。
 
-<a id="fr-10b-2b2d-engine-执行边界"></a>
-
 ### FR-27 的 FR-29–FR-31 engine 执行边界
 
 FR-29–FR-31 在 `engine` 增加独立于 Gradle 真实任务的执行边界。`FabricExecutionMetadataLoader` 通过注入式 `FabricExecutionTransport` 读取 Mojang manifest、精确 version JSON 和 Fabric Meta；`JdkFabricExecutionTransport` 只允许受控 HTTPS、禁止重定向并设置流式响应上限。`FabricProvenanceRecord` 与 verifier 记录来源 URI、声明摘要、实际摘要、验证阶段和解析器版本，所有结果保持可审计。
@@ -168,21 +152,17 @@ FR-29–FR-31 在 `engine` 增加独立于 Gradle 真实任务的执行边界。
 
 `FabricMappingProvider` 通过 Fabric Meta v2 选择 stable Intermediary/Yarn，构造受控 Maven URL，校验 `.sha256` sidecar 与实际 Tiny/Tiny v2 namespace header，并输出 candidate、provenance 和 transformation path；`MappingResolver` 执行实际 header 校验。该 engine 批次不改变 `fixture://` 的 v1 锁；正式来源采用[独立 v2](#fr-27-正式来源构建)。真实 remap 使用批准的 tiny-remapper 0.15.0 + mapping-io 0.7.1，仅在 process-isolated Worker 中加载。
 
-<a id="fr-10b-2e-编译重映射与打包边界"></a>
-
 ### FR-32 编译、重映射与打包边界
 
 FR-32 已在 `api-model`、`engine` 和 `gradle-plugin` 接入 compile/remap/package pipeline。`FabricCompileRequest` 以 Overlay manifest、游戏/依赖构件、mapping facts、四角色 Java/toolchain、release、classpath、processor 和参数白名单形成 canonical identity；模型构造拒绝缺失或非法值，机器路径、PID、时间、调用 ID 和 Gradle 对象不进入可复用身份。
 
-`FabricCompileWorkAction` 使用公共 `JavaToolchainService`/`JavaLauncher`，通过 `processIsolation()` 在 Worker 内调用 `ToolProvider` javac；默认 release 21。`FabricRemapEngine` 由实际 namespace facts 驱动 `NOT_REQUIRED`/`REQUIRED` 决策并拒绝冲突；`FabricRemapWorkAction` 使用批准的 tiny-remapper 0.15.0 + mapping-io 0.7.1，仅在 process-isolated Worker 中运行。正式分支先输出调用独占 raw JAR，再由 `FabricRemapArchive` 按原名排序、零时间戳和固定 DEFLATED 级别重写到独占 staged JAR，保留条目内容并有界校验 CRC/长度；关闭后才计算实际归档 SHA-256/长度并以不覆盖语义发布。preview/probe 与直接源根选择不变。跨时刻同输入红转绿 1/1、离线专项 24/24 与全量离线回归均通过（878 项通过、2 项原联网用例按预期跳过，专项不重复计入），42/42 个 Gradle 动作实际执行，Checkstyle Main/Test、Spotless、`validatePlugins` 通过。限定变更的只读防御复核无阻断，不是整仓审计；本轮未联网复跑，不将现有 move 外推为可移植原子发布；细化合同与历史失败分段见 [§8.15](docs/specs/phase-8-fabric-target.md#815-fr-27-source-overlay-正式链接线)。
+`FabricCompileWorkAction` 使用公共 `JavaToolchainService`/`JavaLauncher`，通过 `processIsolation()` 在 Worker 内调用 `ToolProvider` javac；默认 release 21。`FabricRemapEngine` 由实际 namespace facts 驱动 `NOT_REQUIRED`/`REQUIRED` 决策并拒绝冲突；`FabricRemapWorkAction` 使用批准的 tiny-remapper 0.15.0 + mapping-io 0.7.1，仅在 process-isolated Worker 中运行。正式分支先输出调用独占 raw JAR，再由 `FabricRemapArchive` 按原名排序、零时间戳和固定 DEFLATED 级别重写到独占 staged JAR，保留条目内容并有界校验 CRC/长度；关闭后才计算实际归档 SHA-256/长度并以不覆盖语义发布。preview/probe 与直接源根选择不变。跨时刻同输入红转绿 1/1、离线专项 24/24 与全量离线回归均通过（878 项通过、2 项原联网用例按预期跳过，专项不重复计入），42/42 个 Gradle 动作实际执行，Checkstyle Main/Test、Spotless、`validatePlugins` 通过。限定变更的只读防御复核无阻断，不是整仓审计；本轮未联网复跑，不将现有 move 外推为可移植原子发布；细化合同与历史失败分段见 [§8.15](docs/specs/fabric-target.md#815-fr-27-source-overlay-正式链接线)。
 
 `FabricPackageContract` 以固定 entry 顺序、manifest、零时间戳和 DEFLATED 压缩生成 JAR，并由 `FabricPackageVerifier` 在关闭后复验结构、长度和 SHA-256；重复 entry、非法路径和符号链接均拒绝。package 成功返回 `VERIFIED` 候选，按摘要不覆盖发布；失败隔离在当前 staging，返回稳定诊断。
 
 FR-33 发布编排由 `FabricPublicationWorkflow` 连接 package 候选、`ArtifactPublisher` 和 `ArtifactManifestPublisher`：先发布并复验不可变 artifact，再写入 `VERIFIED` pending 清单和稳定 `FabricPublicationSummary` sidecar，最后以不覆盖语义提交 `COMMITTED`。summary sidecar 记录 target、toolchain、mapping、provenance、输入身份和 artifact 结果事实，不修改通用 FR-25 manifest v1，也不把摘要身份混入 input key 或 artifact digest。
 
-Fabric 任务由插件固定注册，可发现；`loom.fabricBuild.enabled` 默认关闭，控制执行而非注册。既有本地链的验收见 [FR-27 本地记录](docs/specs/phase-8-fabric-target.md#813-fr-27-受控本地验收记录)，不覆盖正式来源模式。
-
-<a id="fr-10b-正式来源构建"></a>
+Fabric 任务由插件固定注册，可发现；`loom.fabricBuild.enabled` 默认关闭，控制执行而非注册。既有本地链的验收见 [FR-27 本地记录](docs/specs/fabric-target.md#813-fr-27-受控本地验收记录)，不覆盖正式来源模式。
 
 ### FR-27 正式来源构建
 
@@ -190,11 +170,9 @@ Fabric 任务由插件固定注册，可发现；`loom.fabricBuild.enabled` 默�
 
 任务以托管属性和 `TaskProvider` 传递输入输出。配置阶段不请求官方游戏或映射 HTTP 来源，也不启动进程；默认关闭或只运行 `help` 时不解析 Fabric 工具依赖、不准备构件。正式模式有有效锁且调度 remap 时，Gradle 可解析已声明的 tiny-remapper 工具配置；`fabricToolchain` 显式选择外置依赖的运行变体，不选 shaded 变体。这与准备任务的官方来源获取不同。engine 不依赖 Gradle；编译与重映射使用公共 Worker API 的 `processIsolation()`，不捕获 `Project`、`Task` 或 `Configuration`。正式 remap Worker 的最大堆为 1 GiB，remap 至多 4 线程。
 
-来源或 `--offline` 守卫失败阻断下游，不产生新的 `COMMITTED`；该状态只证明构件发布。见 [验收记录](docs/specs/phase-8-fabric-target.md#814-fr-27-第一正式来源切片)与锁协议 [ADR-024](docs/adr/decision-register.md#adr-024-fabric-正式来源使用独立-v2-映射锁)。
+来源或 `--offline` 守卫失败阻断下游，不产生新的 `COMMITTED`；该状态只证明构件发布。见 [验收记录](docs/specs/fabric-target.md#814-fr-27-第一正式来源切片)与锁协议 [ADR-024](docs/adr/decision-register.md#adr-024-fabric-正式来源使用独立-v2-映射锁)。
 
-[FR-45](docs/specs/fr-45-wcpe-client-cache.md) 在正式准备 Worker 增加默认关闭的候选字节来源。Gradle 只传目录定位字符串，不枚举或指纹化缓存树。engine 先走 v2 在线重放和官方元数据，再以安全目录句柄只读取得同版本原始 client 的受限副本，以官方长度、摘要及 JAR 格式校验后进入原私有发布；不能安全取用就走原 GET。其他请求与验证不变，不共写、不硬链接、不添加共享状态或构件身份字段。锁更新、preview 和服务端运行任务不接收候选；服务端现有前置模组构建的 `loomFabricPrepare` 仍遵守同一开关。
-
-<a id="fr-10b-source-overlay-正式链接线切片已验收"></a>
+[FR-45](docs/specs/wcpe-client-cache.md) 在正式准备 Worker 增加默认关闭的候选字节来源。Gradle 只传目录定位字符串，不枚举或指纹化缓存树。engine 先走 v2 在线重放和官方元数据，再以安全目录句柄只读取得同版本原始 client 的受限副本，以官方长度、摘要及 JAR 格式校验后进入原私有发布；不能安全取用就走原 GET。其他请求与验证不变，不共写、不硬链接、不添加共享状态或构件身份字段。锁更新、preview 和服务端运行任务不接收候选；服务端现有前置模组构建的 `loomFabricPrepare` 仍遵守同一开关。
 
 ### FR-27 Source Overlay 正式链接线（切片已验收）
 
@@ -202,12 +180,10 @@ Fabric 任务由插件固定注册，可发现；`loom.fabricBuild.enabled` 默�
 
 生产者复用同一次解析和 canonical manifest，在调用唯一工作区物化仅选中视图；不重选、不修改用户源树。compile 通过生产任务的托管目录/文件 Provider 消费视图与 manifest，在 Java 21 process-isolated Worker 内复验正文摘要、选中集合和逐文件摘要，只编译选中 Java、原逻辑路径打入资源。package/publish 接同一 manifest 复验编译审计字段和最终包；`AllinMC-Overlay-Manifest-Sha256` 绑定正文摘要，最终包/summary sidecar 的 Overlay 身份及正式 plan/inputKey 贯通，不混用摘要种类。
 
-合同与验收的单一细化真源见 [§8.15](docs/specs/phase-8-fabric-target.md#815-fr-27-source-overlay-正式链接线)：接线阶段的专项、全量回归、静态检查和联网 Overlay 构件验收分段保留为历史数据，不混用 §8.14 或后续修复计数。Configuration Cache 首存与二次复用由离线 TestKit 实际双跑证明，期间修改选中资源；历史联网仅证明 Isolated Projects 下首次保存及构件发布，SEC-001 修复本轮未联网复跑。原扫描发现的 `SEC-001`（物化限额前整文件读取且无候选预算）已通过解析动作共享预算与流式摘要修复，并完成窄测、专项及独立只读复核。详细预算仅以 [Phase 3 §3.3–§3.4](docs/specs/phase-3-source-overlay.md#33-解析算法) 为真源；不更改既有选择/manifest 身份，不承诺限制 Gradle `@InputFiles` 指纹，也不宣称整仓安全全绿。该切片未发版，不扩展运行时、其他 Loader、通用 `loomBuild`、Yarn、离线缓存复用或正式支持声明。
-
-<a id="fr-10b-2g独立-linux-服务端验证入口"></a>
+合同与验收的单一细化真源见 [§8.15](docs/specs/fabric-target.md#815-fr-27-source-overlay-正式链接线)：接线阶段的专项、全量回归、静态检查和联网 Overlay 构件验收分段保留为历史数据，不混用 §8.14 或后续修复计数。Configuration Cache 首存与二次复用由离线 TestKit 实际双跑证明，期间修改选中资源；历史联网仅证明 Isolated Projects 下首次保存及构件发布，SEC-001 修复本轮未联网复跑。原扫描发现的 `SEC-001`（物化限额前整文件读取且无候选预算）已通过解析动作共享预算与流式摘要修复，并完成窄测、专项及独立只读复核。详细预算仅以 [Phase 3 §3.3–§3.4](docs/specs/source-overlay.md#33-解析算法) 为真源；不更改既有选择/manifest 身份，不承诺限制 Gradle `@InputFiles` 指纹，也不宣称整仓安全全绿。该切片未发版，不扩展运行时、其他 Loader、通用 `loomBuild`、Yarn、离线缓存复用或正式支持声明。
 
 ### FR-34：独立 Linux 服务端验证入口
 
 `loomFabricRunServer` 以托管属性和 `TaskProvider` 读取同项目当次发布结果。Gradle 适配层执行时惰性挑选 Java 21 `JavaLauncher`；engine 独立验证精确元数据、官方 bundler、Loader/服务端库、锁定 Tiny 及已发布模组，在调用独占目录使用结构化参数监督同步子进程。正式构建与服务端共用单件上限 64 MiB 的官方构件传输；元数据、摘要旁车等仍各用更小的请求上限。仅遇到读写 I/O 异常时，对同一已校验的 HTTPS GET 以 HTTP/1.1 重发一次，不改变来源、TLS 信任、字节预算或验证流程，也不重试摘要或中断失败。它不改编译或发布链，无后台运行服务或新的共享锁。配置缓存只保存任务图，不缓存外部进程结果。
 
-只有服务端实际就绪、回环握手成功、该模组初始化探针匹配且受控退出完成，才写独立运行报告。失败留诊断，不提升或撤销构件状态；本机回环和工作区隔离不等于沙箱。开发及实机验收的边界见 [Phase 8 §8.16](docs/specs/phase-8-fabric-target.md#816-fr-34-linux-服务端验证入口)。
+只有服务端实际就绪、回环握手成功、该模组初始化探针匹配且受控退出完成，才写独立运行报告。失败留诊断，不提升或撤销构件状态；本机回环和工作区隔离不等于沙箱。开发及实机验收的边界见 [Phase 8 §8.16](docs/specs/fabric-target.md#816-fr-34-linux-服务端验证入口)。

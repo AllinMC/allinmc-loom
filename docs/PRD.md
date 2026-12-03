@@ -33,105 +33,59 @@ Phase 0–3 已通过阶段验收，Phase 4–6 已通过本地离线汇总验�
 
 ## 4. 功能需求（FR）
 
-本节是**唯一 FR 登记表**。顶层能力和可独立验收的交付切片共用一套纯数字编号：从 `FR-01` 起，至少两位、不足两位时前补零，连续且不复用；新增条目取现有最大编号加一，使用对应的稳定小写 HTML 锚点（如 `fr-44`）。每条都有唯一主规格。下列分阶段表只用于导航，不各自重新编号；前置列记录技术顺序，不授予实施权限。阶段任务、一次性演练和缺陷修复归入对应 FR 的规格或证据，不为同一能力重复编号。
+本节是**唯一 FR 登记表**，索引级一行一条。顶层能力和可独立验收的交付切片共用一套纯数字编号：从 `FR-01` 起，至少两位、不足两位时前补零，连续且不复用；新增条目取现有最大编号加一。每条都有唯一主规格。本节按编号顺序登记，阶段导航见 [§7](#7-分期路线)；前置记录技术顺序，不授予实施权限。阶段任务、一次性演练和缺陷修复归入对应 FR 的规格或证据，不为同一能力重复编号。
 
 交付状态统一为 **计划 / 开发中 / 已交付@版本**。本地、离线或实机验收属于独立证据，不转成正式交付；只有完成对应验收且纳入正式发布，才写 `已交付@版本`。当前 [`VERSION`](../VERSION) 记录 `0.1.0`，尚无正式发行。需求登记和历史验收不授予实施或扩大验证范围的权限，执行须遵循[范围纪律](../.claude/rules/scope-discipline.md)。
 
-### 顶层 FR（Phase 0–11）
+各条的阶段归属见「阶段」列；阶段级范围、顺序约束与验收导航见 [§7 分期](#7-分期路线)。
 
-| 编号 | 阶段 | 能力 | 优先级 | 交付状态 | 前置 FR | 已有证据或待办 | 主规格 |
+| 编号 | 阶段 | 需求 | 优先级 | 交付状态 | 前置 FR | 已有证据或待办 | 主规格 |
 |---|---|---|---|---|---|---|---|
-| <a id="fr-01"></a> FR-01 | Phase 0 | SDD 治理、文档导航、版本与许可基线 | P1 | 开发中 | — | 阶段基线已验收；本轮补齐需求与规格治理 | [规格](specs/fr-01-sdd-governance.md) |
-| <a id="fr-02"></a> FR-02 | Phase 0 | 注册插件 ID `cn.allinmc.loom` 和 `loom` 扩展 | P1 | 开发中 | FR-01 | 插件骨架及应用测试已验收 | [规格](specs/fr-02-plugin-foundation.md) |
-| <a id="fr-03"></a> FR-03 | Phase 1 | Kotlin/Groovy 托管 DSL 与不可变模型 | P1 | 开发中 | FR-02 | 阶段验收通过；声明有效不代表真实目标已支持 | [规格](specs/phase-1-dsl-and-immutable-model.md) |
-| <a id="fr-04"></a> FR-04 | Phase 2 | 带来源、校验和和锁定引用的版本数据库快照 | P1 | 开发中 | FR-03 | 本地快照与 fixture 验收通过；不代表生产支持矩阵 | [规格](specs/phase-2-version-database.md) |
-| <a id="fr-05"></a> FR-05 | Phase 3 | 确定性的 shared/version/Loader/target 源覆盖解析 | P1 | 开发中 | FR-03 | 选择、冲突、路径与稳定 manifest 已验收 | [规格](specs/phase-3-source-overlay.md) |
-| <a id="fr-06"></a> FR-06 | Phase 4 | 自动、可解释、可锁定的映射解析 | P1 | 开发中 | FR-04 | FR-14–FR-16 离线 fixture 汇总验收通过；真实来源另见 FR-31 | [规格](specs/fr-06-mapping-resolution.md) |
-| <a id="fr-07"></a> FR-07 | Phase 5 | 纯函数构建规划器、确定性 DAG 及诊断 | P1 | 开发中 | FR-04、FR-05、FR-16 | FR-17–FR-19 本地离线汇总验收；只规划，不执行 | [规格](specs/fr-07-build-planner.md) |
-| <a id="fr-08"></a> FR-08 | Phase 6 | 原生 Gradle 任务图适配与 Worker 执行 | P1 | 开发中 | FR-19 | FR-20–FR-22 本地离线汇总验收，仅 fixture 入口 | [规格](specs/fr-08-gradle-execution.md) |
-| <a id="fr-09"></a> FR-09 | Phase 7 | 独占工作区、不可变构件发布和故障恢复 | P1 | 开发中 | FR-08 | engine 与 Linux 进程验收已落地；NTFS/APFS 仍待实测 | [规格](specs/fr-09-artifact-engine.md) |
-| <a id="fr-10"></a> FR-10 | Phase 8 | 后端 SPI 与首个真实现代目标 | P2 | 开发中 | FR-24、FR-25 | 首个 Linux Fabric 目标通过单目标技术验收；非正式支持 | [规格](specs/fr-10-backends-first-target.md) |
-| <a id="fr-11"></a> FR-11 | Phase 9 | 独立接入 Fabric、Forge、NeoForge 后端 | P2 | 计划 | FR-27 | 未启动；先复核 Fabric 门禁、确认范围，逐个验证确切组合 | [规格](specs/fr-11-loader-expansion.md) |
-| <a id="fr-12"></a> FR-12 | Phase 10 | 历史工具链与一个代表性 legacy 目标 | P2 | 计划 | FR-11 | 未启动；目标/工具版本与许可待选定 | [规格](specs/fr-12-legacy-toolchains.md) |
-| <a id="fr-13"></a> FR-13 | Phase 11 | 通用任务、机器可读接口与完整发行门禁 | P3 | 计划 | FR-11、FR-12 | fixture 计划和本地候选可复用但不是完整通用交付 | [规格](specs/fr-13-agent-and-release.md) |
-
-### FR-06 Phase 4 分解（范围已确认）
-
-严格顺序 `FR-14 → FR-15 → FR-16`。本期只用离线 fixture provider，不下载真实映射、不反编译或重映射；canonical provenance 不能包含机器绝对路径。真实 provider 接入有独立门禁，不由 fixture 支持状态推导。
-
-| 编号 | 阶段 | 能力 | 优先级 | 交付状态 | 前置 FR | 已有证据或待办 | 主规格 |
-|---|---|---|---|---|---|---|---|
-| <a id="fr-14"></a><a id="fr-06a"></a> FR-14 | Phase 4 | Mapping Provider SPI 与离线 fixture 值模型 | P1 | 开发中 | FR-04 | 本地验收；机密路径修复和可移植性探针已验证 | [规格](specs/phase-4-mapping-provider-spi.md) |
-| <a id="fr-15"></a><a id="fr-06b"></a> FR-15 | Phase 4 | 确定性候选选择、校验和与可解释决策 | P1 | 开发中 | FR-14 | 本地验收；锁定优先、评分、歧义拒绝和实际字节校验 | [规格](specs/phase-4-mapping-resolver.md) |
-| <a id="fr-16"></a><a id="fr-06c"></a> FR-16 | Phase 4 | 项目映射锁、只读重放和显式更新 | P1 | 开发中 | FR-15 | 本地验收；`loomValidate` 只读，`loomUpdateLock` 主动更新，失败保旧锁 | [规格](specs/phase-4-mapping-lockfile.md) |
-
-### FR-07 Phase 5 分解（严格依赖链）
-
-严格顺序 `FR-17 → FR-18 → FR-19`。三项已有本地离线汇总验收；规划器不依赖 Gradle、文件、网络或进程，不调度构建。
-
-| 编号 | 阶段 | 能力 | 优先级 | 交付状态 | 前置 FR | 已有证据或待办 | 主规格 |
-|---|---|---|---|---|---|---|---|
-| <a id="fr-17"></a><a id="fr-07a"></a> FR-17 | Phase 5 | Planner 不可变输入/输出与目标解析 | P1 | 开发中 | FR-04、FR-05、FR-16 | 本地验收；数据库、Java、映射、Overlay、后端能力分目标判定 | [规格](specs/phase-5-build-planner.md) |
-| <a id="fr-18"></a><a id="fr-07b"></a> FR-18 | Phase 5 | 确定性 DAG、全图校验和循环诊断 | P1 | 开发中 | FR-17 | 本地验收；无效声明只排除对应目标，结构错误拒绝整图 | [规格](specs/phase-5-build-dag.md) |
-| <a id="fr-19"></a><a id="fr-07c"></a> FR-19 | Phase 5 | 规范 JSON 计划、v1 Schema 与 `planSha256` | P1 | 开发中 | FR-18 | 本地验收；调用 ID 不进内容摘要，写盘接线由 FR-20 实现 | [规格](specs/phase-5-build-plan-json.md) |
-
-### FR-08 Phase 6 分解（严格依赖链）
-
-严格顺序 `FR-20 → FR-21 → FR-22`，已有[本地离线汇总验收](../CHANGELOG.md#phase-6-本地离线汇总验收)。配置期只接固定 `TaskProvider` 和静态依赖；执行期消费受验计划，不动态建图。两入口均限 `unverified` fixture，不注册正式 `loomBuild` 或接真实工具链。
-
-| 编号 | 阶段 | 能力 | 优先级 | 交付状态 | 前置 FR | 已有证据或待办 | 主规格 |
-|---|---|---|---|---|---|---|---|
-| <a id="fr-20"></a><a id="fr-08a"></a> FR-20 | Phase 6 | `loomPlan` 适配和原子发布完整计划 | P1 | 开发中 | FR-19 | 本地验收；仅执行期读本地输入，失败不写部分计划 | [规格](specs/phase-6-plan-task.md) |
-| <a id="fr-21"></a><a id="fr-08b"></a> FR-21 | Phase 6 | DAG 到固定执行骨架及失败隔离 | P1 | 开发中 | FR-20 | 本地验收；`loomBuildFixture` 只跑经过重放校验的槽位 | [规格](specs/phase-6-execution-skeleton.md) |
-| <a id="fr-22"></a><a id="fr-08c"></a> FR-22 | Phase 6 | Worker 三档隔离、资源预算与 `failFast` | P1 | 开发中 | FR-21 | 本地验收；同骨架接 Worker，`failFast` 使用 Gradle 原生失败 | [规格](specs/phase-6-worker-execution.md) |
-
-<a id="fr-09-phase-7-分解严格依赖链fr-09a-已单项验收"></a>
-
-### FR-09 Phase 7 分解（严格依赖链，FR-23 已单项验收）
-
-严格顺序 `FR-23 → FR-24 → FR-25`。Linux 已有半写/`started` 后中断、清理失败、非零退出及同输入与不同输入各 32 个 JVM 证据；范围不外推到 NTFS、APFS 或断电耐久性。跨平台 CI 配置只是一条验收路径。本批不接通用 `loomBuild`、远程缓存、自动清扫或通用公开报告。
-
-| 编号 | 阶段 | 能力 | 优先级 | 交付状态 | 前置 FR | 已有证据或待办 | 主规格 |
-|---|---|---|---|---|---|---|---|
-| <a id="fr-23"></a><a id="fr-09a"></a> FR-23 | Phase 7 | 规范输入键、分域白名单和 SHA-256 | P1 | 开发中 | FR-08 | 本地离线单项通过；纯值，不写文件或寻址对象 | [规格](specs/phase-7-cache-key.md) |
-| <a id="fr-24"></a><a id="fr-09b"></a> FR-24 | Phase 7 | 工作区认领、完整性验证与不可覆盖发布 | P1 | 开发中 | FR-23 | engine Linux 通过；共享安全不可用时保有独立副本；跨平台待验 | [规格](specs/phase-7-artifact-publication.md) |
-| <a id="fr-25"></a><a id="fr-09c"></a> FR-25 | Phase 7 | 调用清单、故障分类和显式恢复流程 | P1 | 开发中 | FR-24 | C1/C2 及 Linux C3 通过；其余文件系统只接门禁路径，未运行验收 | [规格](specs/phase-7-invocation-recovery.md) |
-
-### FR-10 Phase 8 分解（严格串行依赖）
-
-先完成 fixture SPI，再打通固定目标。唯一真实目标仍是 Minecraft `1.21.11` + Fabric Loader `0.20.1`、Java 21。`real` 默认关闭；正式编译是 `official → intermediary`，有独立 v2 映射锁、来源校验和可选 Source Overlay。Linux 服务端 G7/G8 与插件 Maven 候选安装是两份证据，后者不验证构建或运行模组。现行正式输入仍按 ADR-024 仅在线；保留原 v1、preview 和 fixture 行为。客户端、Windows/macOS、其他版本/Loader、正式分发与稳定支持均未取得对应验收或审批。
-
-| 编号 | 阶段 | 能力 | 优先级 | 交付状态 | 前置 FR | 已有证据或待办 | 主规格 |
-|---|---|---|---|---|---|---|---|
-| <a id="fr-26"></a><a id="fr-10a"></a> FR-26 | Phase 8 | 后端 SPI、纯值能力和四角色工具链 | P2 | 开发中 | FR-24、FR-25 | 本地离线已验收；fixture registry 不证明真实目标 | [规格](specs/phase-8-backend-spi.md) |
-| <a id="fr-27"></a><a id="fr-10b"></a> FR-27 | Phase 8 | 首个真实 Fabric 构建与单目标验收 | P2 | 开发中 | FR-26 | Linux 实机与本地插件候选分别通过；不扩大支持矩阵 | [规格](specs/phase-8-fabric-target.md) |
-| <a id="fr-28"></a><a id="fr-10b-2a"></a> FR-28 | Phase 8 | 官方来源、Provider、工具 API 和许可门禁 | P2 | 开发中 | FR-26 | 选定组合的来源和工具门禁已审；正式分发另审 | [规格](specs/fr-10b-2a-source-approval.md) |
-| <a id="fr-29"></a><a id="fr-10b-2b"></a> FR-29 | Phase 8 | 执行期获取元数据与来源验证 | P2 | 开发中 | FR-28 | engine 受控验证及正式准备链覆盖；不在配置期请求 | [规格](specs/fr-10b-2b-metadata.md) |
-| <a id="fr-30"></a><a id="fr-10b-2c"></a> FR-30 | Phase 8 | 调用级下载、存放和实际字节验证 | P2 | 开发中 | FR-29 | 原构件长度、摘要、归档与路径验证已落地；不等于跨调用离线输入复用 | [规格](specs/fr-10b-2c-verified-artifacts.md) |
-| <a id="fr-31"></a><a id="fr-10b-2d"></a> FR-31 | Phase 8 | 官方映射 Provider、独立 v2 锁与 remap 决策 | P2 | 开发中 | FR-29、FR-30 | 正式普通构建只读重放，fixture v1 不变；无 Yarn/named 扩展 | [规格](specs/fr-10b-2d-official-mappings.md) |
-| <a id="fr-32"></a><a id="fr-10b-2e"></a> FR-32 | Phase 8 | 编译、隔离重映射、确定性打包与 Overlay | P2 | 开发中 | FR-30、FR-31、FR-05 | Java 21 真实链与确定性归档、Overlay 已分段验收 | [规格](specs/fr-10b-2e-compile-remap-package.md) |
-| <a id="fr-33"></a><a id="fr-10b-2f"></a> FR-33 | Phase 8 | 已验证模组构件及调用清单发布 | P2 | 开发中 | FR-32、FR-24、FR-25 | `VERIFIED → COMMITTED` 已验证；状态不证明 Minecraft 已运行 | [规格](specs/fr-10b-2f-artifact-commit.md) |
-| <a id="fr-34"></a><a id="fr-10b-2g"></a> FR-34 | Phase 8 | 独立 Linux 服务端运行与健康验证 | P2 | 开发中 | FR-33 | 真实就绪、模组加载、回环与受控退出通过；客户端另列 | [规格](specs/fr-10b-2g-linux-server-smoke.md) |
-| <a id="fr-35"></a><a id="fr-10b-2h"></a> FR-35 | Phase 8 | 正式 Gradle 接线和本地插件 Maven 候选门禁 | P2 | 开发中 | FR-33 | 同次严格生产与独立安装双跑已验；手动工作流仅静态核对 | [规格](specs/fr-10b-2h-gradle-candidate-gate.md) |
-| <a id="fr-36"></a><a id="fr-10b-3"></a> FR-36 | Phase 8 | 锁定正式 Fabric 编译输入的离线复用 | P2 | 计划 | FR-31、FR-35 | **执行阻塞**；登记双锁/显式预热方案，不改变现行仅在线行为，不解锁 | [规格](specs/fr-10b-3-locked-offline-reuse.md) |
-| <a id="fr-37"></a><a id="fr-10b-4"></a> FR-37 | Phase 8 | 固定 Fabric 目标的独立客户端 smoke | P2 | 计划 | FR-34 | 运行与验收未授权；GUI/健康信号和入口待定，服务端证据不能代替 | [规格](specs/fr-10b-4-client-smoke.md) |
-| <a id="fr-45"></a> FR-45 | Phase 8 | 正式在线准备只读复用 WCPE 布局的官方 client JAR | P2 | 开发中 | FR-29、FR-30、FR-31、FR-35 | 受控命中只省一次 GET、规范结果与直下一致；接线及守卫已隔离验证，标准门禁和真实命中待验，不解锁 FR-36 | [规格](specs/fr-45-wcpe-client-cache.md) |
-
-<a id="fr-1113-phase-911-规划"></a>
-
-### FR-11–FR-13 Phase 9–11 规划
-
-FR-38–FR-41 保留原计划的技术顺序和范围。Phase 9 首次 Fabric 通用适配仍只使用 Phase 8 的同一组合；更多版本属于逐目标评审的路线，不是已选目标。Phase 11 复用既有离线 JSON 和候选检查，不把局部能力算作统一入口或正式发行。
-
-| 编号 | 阶段 | 能力 | 优先级 | 交付状态 | 前置 FR | 已有证据或待办 | 主规格 |
-|---|---|---|---|---|---|---|---|
-| <a id="fr-38"></a><a id="fr-11a"></a> FR-38 | Phase 9 | 共享后端 Provider registry 和执行适配契约 | P2 | 计划 | FR-27 | 真实来源、映射锁与服务端给首期门槛；未授权启动通用接线 | [规格](specs/fr-11a-backend-registry.md) |
-| <a id="fr-39"></a><a id="fr-11b"></a> FR-39 | Phase 9 | 把现有 Fabric 目标接入通用后端 | P2 | 计划 | FR-38 | 不新增第二个 Fabric 版本；必须重验真实路径和失败隔离 | [规格](specs/fr-11b-fabric-adapter.md) |
-| <a id="fr-40"></a><a id="fr-11c"></a> FR-40 | Phase 9 | Forge 一个现代目标的独立后端 | P2 | 计划 | FR-39 | 目标、来源、映射、工具库、安装资料和运行类型待选定/验证 | [规格](specs/fr-11c-forge-target.md) |
-| <a id="fr-41"></a><a id="fr-11d"></a> FR-41 | Phase 9 | NeoForge 一个现代目标的独立后端 | P2 | 计划 | FR-40 | 不假冒 Forge 版本分支；需独立元数据、运行、依赖和可验结果 | [规格](specs/fr-11d-neoforge-target.md) |
-| <a id="fr-42"></a><a id="fr-13a"></a> FR-42 | Phase 11 | 统一 JSON/NDJSON 计划、进度、诊断与执行结果 | P3 | 计划 | FR-19、FR-12 | fixture 规范 JSON 已有，通用报告/进度事件未接 | [规格](specs/fr-13a-machine-interface.md) |
-| <a id="fr-43"></a><a id="fr-13b"></a> FR-43 | Phase 11 | 通用 `loomBuild` / `loomVerify` / `loomReport` 与计划入口演进 | P3 | 计划 | FR-42、FR-41 | 三个通用任务未注册；保留现有专用入口与显式锁更新 | [规格](specs/fr-13b-unified-tasks.md) |
-| <a id="fr-44"></a><a id="fr-13c"></a> FR-44 | Phase 11 | 分层验证、支持矩阵与正式发行门禁 | P3 | 计划 | FR-43、FR-12、FR-35 | 已有本地候选/工作流配置；托管、分发材料及正式发行仍需真实证据与授权 | [规格](specs/fr-13c-release-gates.md) |
+| FR-01 | Phase 0 | SDD 治理、文档导航、版本与许可基线 | P1 | 开发中 | — | 阶段基线已验收；需求登记与规格文档治理结构完整 | [规格](specs/sdd-governance.md) |
+| FR-02 | Phase 0 | 注册插件 ID `cn.allinmc.loom` 和 `loom` 扩展 | P1 | 开发中 | FR-01 | 插件骨架及应用测试已验收 | [规格](specs/plugin-foundation.md) |
+| FR-03 | Phase 1 | Kotlin/Groovy 托管 DSL 与不可变模型 | P1 | 开发中 | FR-02 | 阶段验收通过；声明有效不代表真实目标已支持 | [规格](specs/dsl-and-immutable-model.md) |
+| FR-04 | Phase 2 | 带来源、校验和和锁定引用的版本数据库快照 | P1 | 开发中 | FR-03 | 本地快照与 fixture 验收通过；不代表生产支持矩阵 | [规格](specs/version-database.md) |
+| FR-05 | Phase 3 | 确定性的 shared/version/Loader/target 源覆盖解析 | P1 | 开发中 | FR-03 | 选择、冲突、路径与稳定 manifest 已验收 | [规格](specs/source-overlay.md) |
+| FR-06 | Phase 4 | 自动、可解释、可锁定的映射解析 | P1 | 开发中 | FR-04 | FR-14–FR-16 离线 fixture 汇总验收通过；真实来源另见 FR-31 | [规格](specs/mapping-resolution.md) |
+| FR-07 | Phase 5 | 纯函数构建规划器、确定性 DAG 及诊断 | P1 | 开发中 | FR-04、FR-05、FR-16 | FR-17–FR-19 本地离线汇总验收；只规划，不执行 | [规格](specs/build-planning.md) |
+| FR-08 | Phase 6 | 原生 Gradle 任务图适配与 Worker 执行 | P1 | 开发中 | FR-19 | FR-20–FR-22 本地离线汇总验收，仅 fixture 入口 | [规格](specs/gradle-execution.md) |
+| FR-09 | Phase 7 | 独占工作区、不可变构件发布和故障恢复 | P1 | 开发中 | FR-08 | engine 与 Linux 进程验收已落地；NTFS/APFS 仍待实测 | [规格](specs/artifact-engine.md) |
+| FR-10 | Phase 8 | 后端 SPI 与首个真实现代目标 | P2 | 开发中 | FR-24、FR-25 | 首个 Linux Fabric 目标通过单目标技术验收；非正式支持 | [规格](specs/backends-first-target.md) |
+| FR-11 | Phase 9 | 独立接入 Fabric、Forge、NeoForge 后端 | P2 | 计划 | FR-27 | 未启动；先复核 Fabric 门禁、确认范围，逐个验证确切组合 | [规格](specs/loader-expansion.md) |
+| FR-12 | Phase 10 | 历史工具链与一个代表性 legacy 目标 | P2 | 计划 | FR-11 | 未启动；目标/工具版本与许可待选定 | [规格](specs/legacy-toolchains.md) |
+| FR-13 | Phase 11 | 通用任务、机器可读接口与完整发行门禁 | P3 | 计划 | FR-11、FR-12 | fixture 计划和本地候选可复用但不是完整通用交付 | [规格](specs/agent-and-release.md) |
+| FR-14 | Phase 4 | Mapping Provider SPI 与离线 fixture 值模型 | P1 | 开发中 | FR-04 | 本地验收；canonical provenance 已过滤机器绝对路径，可移植性探针已验证 | [规格](specs/mapping-provider-spi.md) |
+| FR-15 | Phase 4 | 确定性候选选择、校验和与可解释决策 | P1 | 开发中 | FR-14 | 本地验收；锁定优先、评分、歧义拒绝和实际字节校验 | [规格](specs/mapping-resolver.md) |
+| FR-16 | Phase 4 | 项目映射锁、只读重放和显式更新 | P1 | 开发中 | FR-15 | 本地验收；`loomValidate` 只读，`loomUpdateLock` 主动更新，失败保旧锁 | [规格](specs/mapping-lockfile.md) |
+| FR-17 | Phase 5 | Planner 不可变输入/输出与目标解析 | P1 | 开发中 | FR-04、FR-05、FR-16 | 本地验收；数据库、Java、映射、Overlay、后端能力分目标判定 | [规格](specs/build-planner.md) |
+| FR-18 | Phase 5 | 确定性 DAG、全图校验和循环诊断 | P1 | 开发中 | FR-17 | 本地验收；无效声明只排除对应目标，结构错误拒绝整图 | [规格](specs/build-dag.md) |
+| FR-19 | Phase 5 | 规范 JSON 计划、v1 Schema 与 `planSha256` | P1 | 开发中 | FR-18 | 本地验收；调用 ID 不进内容摘要，写盘接线由 FR-20 实现 | [规格](specs/build-plan-json.md) |
+| FR-20 | Phase 6 | `loomPlan` 适配和原子发布完整计划 | P1 | 开发中 | FR-19 | 本地验收；仅执行期读本地输入，失败不写部分计划 | [规格](specs/plan-task.md) |
+| FR-21 | Phase 6 | DAG 到固定执行骨架及失败隔离 | P1 | 开发中 | FR-20 | 本地验收；`loomBuildFixture` 只跑经过重放校验的槽位 | [规格](specs/execution-skeleton.md) |
+| FR-22 | Phase 6 | Worker 三档隔离、资源预算与 `failFast` | P1 | 开发中 | FR-21 | 本地验收；同骨架接 Worker，`failFast` 使用 Gradle 原生失败 | [规格](specs/worker-execution.md) |
+| FR-23 | Phase 7 | 规范输入键、分域白名单和 SHA-256 | P1 | 开发中 | FR-08 | 本地离线单项通过；纯值，不写文件或寻址对象 | [规格](specs/cache-key.md) |
+| FR-24 | Phase 7 | 工作区认领、完整性验证与不可覆盖发布 | P1 | 开发中 | FR-23 | engine Linux 通过；共享安全不可用时保有独立副本；跨平台待验 | [规格](specs/artifact-publication.md) |
+| FR-25 | Phase 7 | 调用清单、故障分类和显式恢复流程 | P1 | 开发中 | FR-24 | C1/C2 及 Linux C3 通过；其余文件系统只接门禁路径，未运行验收 | [规格](specs/invocation-recovery.md) |
+| FR-26 | Phase 8 | 后端 SPI、纯值能力和四角色工具链 | P2 | 开发中 | FR-24、FR-25 | 本地离线已验收；fixture registry 不证明真实目标 | [规格](specs/backend-spi.md) |
+| FR-27 | Phase 8 | 首个真实 Fabric 构建与单目标验收 | P2 | 开发中 | FR-26 | Linux 实机与本地插件候选分别通过；不扩大支持矩阵 | [规格](specs/fabric-target.md) |
+| FR-28 | Phase 8 | 官方来源、Provider、工具 API 和许可门禁 | P2 | 开发中 | FR-26 | 选定组合的来源和工具门禁已审；正式分发另审 | [规格](specs/source-approval.md) |
+| FR-29 | Phase 8 | 执行期获取元数据与来源验证 | P2 | 开发中 | FR-28 | engine 受控验证及正式准备链覆盖；不在配置期请求 | [规格](specs/official-metadata.md) |
+| FR-30 | Phase 8 | 调用级下载、存放和实际字节验证 | P2 | 开发中 | FR-29 | 原构件长度、摘要、归档与路径验证已落地；不等于跨调用离线输入复用 | [规格](specs/verified-artifacts.md) |
+| FR-31 | Phase 8 | 官方映射 Provider、独立 v2 锁与 remap 决策 | P2 | 开发中 | FR-29、FR-30 | 正式普通构建只读重放，fixture v1 不变；无 Yarn/named 扩展 | [规格](specs/official-mappings.md) |
+| FR-32 | Phase 8 | 编译、隔离重映射、确定性打包与 Overlay | P2 | 开发中 | FR-30、FR-31、FR-05 | Java 21 真实链与确定性归档、Overlay 已分段验收 | [规格](specs/compile-remap-package.md) |
+| FR-33 | Phase 8 | 已验证模组构件及调用清单发布 | P2 | 开发中 | FR-32、FR-24、FR-25 | `VERIFIED → COMMITTED` 已验证；状态不证明 Minecraft 已运行 | [规格](specs/artifact-commit.md) |
+| FR-34 | Phase 8 | 独立 Linux 服务端运行与健康验证 | P2 | 开发中 | FR-33 | 真实就绪、模组加载、回环与受控退出通过；客户端另列 | [规格](specs/linux-server-smoke.md) |
+| FR-35 | Phase 8 | 正式 Gradle 接线和本地插件 Maven 候选门禁 | P2 | 开发中 | FR-33 | 同次严格生产与独立安装双跑已验；手动工作流仅静态核对 | [规格](specs/gradle-candidate-gate.md) |
+| FR-36 | Phase 8 | 锁定正式 Fabric 编译输入的离线复用 | P2 | 计划 | FR-31、FR-35 | **执行阻塞**；登记双锁/显式预热方案，不改变现行仅在线行为，不解锁 | [规格](specs/locked-offline-reuse.md) |
+| FR-37 | Phase 8 | 固定 Fabric 目标的独立客户端 smoke | P2 | 计划 | FR-34 | 运行与验收未授权；GUI/健康信号和入口待定，服务端证据不能代替 | [规格](specs/client-smoke.md) |
+| FR-38 | Phase 9 | 共享后端 Provider registry 和执行适配契约 | P2 | 计划 | FR-27 | 真实来源、映射锁与服务端给首期门槛；未授权启动通用接线 | [规格](specs/backend-registry.md) |
+| FR-39 | Phase 9 | 把现有 Fabric 目标接入通用后端 | P2 | 计划 | FR-38 | 不新增第二个 Fabric 版本；必须重验真实路径和失败隔离 | [规格](specs/fabric-adapter.md) |
+| FR-40 | Phase 9 | Forge 一个现代目标的独立后端 | P2 | 计划 | FR-39 | 目标、来源、映射、工具库、安装资料和运行类型待选定/验证 | [规格](specs/forge-target.md) |
+| FR-41 | Phase 9 | NeoForge 一个现代目标的独立后端 | P2 | 计划 | FR-40 | 不假冒 Forge 版本分支；需独立元数据、运行、依赖和可验结果 | [规格](specs/neoforge-target.md) |
+| FR-42 | Phase 11 | 统一 JSON/NDJSON 计划、进度、诊断与执行结果 | P3 | 计划 | FR-19、FR-12 | fixture 规范 JSON 已有，通用报告/进度事件未接 | [规格](specs/machine-interface.md) |
+| FR-43 | Phase 11 | 通用 `loomBuild` / `loomVerify` / `loomReport` 与计划入口演进 | P3 | 计划 | FR-42、FR-41 | 三个通用任务未注册；保留现有专用入口与显式锁更新 | [规格](specs/unified-tasks.md) |
+| FR-44 | Phase 11 | 分层验证、支持矩阵与正式发行门禁 | P3 | 计划 | FR-43、FR-12、FR-35 | 已有本地候选/工作流配置；托管、分发材料及正式发行仍需真实证据与授权 | [规格](specs/release-gates.md) |
+| FR-45 | Phase 8 | 正式在线准备只读复用 WCPE 布局的官方 client JAR | P2 | 开发中 | FR-29、FR-30、FR-31、FR-35 | 受控命中只省一次 GET、规范结果与直下一致；接线及守卫已隔离验证，标准门禁和真实命中待验，不解锁 FR-36 | [规格](specs/wcpe-client-cache.md) |
 
 ## 5. 非功能需求（NFR）
 
@@ -152,13 +106,52 @@ FR-38–FR-41 保留原计划的技术顺序和范围。Phase 9 首次 Fabric �
 5. 稳定目标必须有精确元数据解析、编译/打包、构件校验、Loader 元数据校验，以及所声明的客户端/服务端对应独立运行证据。候选安装、模组构件发布和运行支持三者分别确认。
 6. 机器可读计划、报告、事件与调用清单按 FR-13 各自的契约与阶段证据交付。发版前保持开发中或计划状态；正式发布和支持矩阵的状态不从本地候选推导。
 
+### 阶段验收索引
+
+各阶段验收结论与证据入口如下；判据细节以各主规格的验收章节为准，本索引不替代规格证据。
+
+| 阶段 | 验收结论 | 证据入口 |
+|---|---|---|
+| Phase 0 | 阶段基线验收通过 | [FR-01 规格](specs/sdd-governance.md)、[FR-02 规格](specs/plugin-foundation.md) |
+| Phase 1–3 | 阶段验收通过 | [FR-03](specs/dsl-and-immutable-model.md)、[FR-04](specs/version-database.md)、[FR-05](specs/source-overlay.md) 各自主规格 |
+| Phase 4 | 本地离线汇总验收通过，仅离线 fixture 契约 | [FR-06 规格](specs/mapping-resolution.md) 及 FR-14–FR-16 各规格 |
+| Phase 5 | 本地离线汇总验收 | [FR-07 规格](specs/build-planning.md) 及 FR-17–FR-19 各规格 |
+| Phase 6 | 本地离线汇总验收 | [FR-08 规格](specs/gradle-execution.md)、[CHANGELOG 汇总记录](../CHANGELOG.md#phase-6-本地离线汇总验收) |
+| Phase 7 | engine 与 Linux 进程验收通过；NTFS/APFS 未实测 | [FR-09 规格](specs/artifact-engine.md) 及 FR-23–FR-25 各规格 |
+| Phase 8 | 固定 Fabric 单目标技术验收；服务端、候选安装证据分立 | [FR-27 规格验收矩阵](specs/fabric-target.md) 及 FR-28–FR-35、FR-45 各规格 |
+| Phase 9–11 | 未启动 | — |
+
 ## 7. 分期（路线）
 
 阶段导航仅以本节分期和 [§4 登记](#4-功能需求fr)的「阶段」列为准。从该列定位 Phase 0–11，再进入对应 FR 的唯一主规格查看范围、非目标、前置与验收判据。
 
-- **第一期（MVP）**：Phase 0–6，[FR-01](#fr-01) 至 [FR-08](#fr-08)。基础各期已按规定范围验收，未正式发版。[FR-05](#fr-05) 是独立源覆盖解析，不包含 Phase 8 的正式 Fabric 编译接线；Phase 4–6 的验收限于各自的本地离线契约。
-- **第二期**：Phase 7–9，[FR-09](#fr-09) 不可变构件引擎、[FR-10](#fr-10) 首个现代目标和 [FR-11](#fr-11) Loader 扩展。Phase 7 的 Linux 验收不能代替 NTFS/APFS 实测。当前技术节点为 Phase 8、固定 Fabric 单目标，构件、服务端与候选安装证据分开；[锁定正式构件离线复用](#fr-36)仍阻塞，[客户端验收](#fr-37)未授权。Phase 9 未启动，逐目标审核精确来源、工具链与运行证据。
-- **第三期**：Phase 10–11，[FR-12](#fr-12) 只选一个可核验的代表性历史目标，[FR-13](#fr-13) 对应通用入口、机器接口与[分层发行门禁](#fr-44)。均未启动；计划任务名不是可运行命令，门禁设计不是运行或发行证据。
+- **第一期（MVP）**：Phase 0–6，[FR-01](#4-功能需求fr) 至 [FR-08](#4-功能需求fr)。基础各期已按规定范围验收，未正式发版。[FR-05](#4-功能需求fr) 是独立源覆盖解析，不包含 Phase 8 的正式 Fabric 编译接线；Phase 4–6 的验收限于各自的本地离线契约。
+- **第二期**：Phase 7–9，[FR-09](#4-功能需求fr) 不可变构件引擎、[FR-10](#4-功能需求fr) 首个现代目标和 [FR-11](#4-功能需求fr) Loader 扩展。Phase 7 的 Linux 验收不能代替 NTFS/APFS 实测。当前技术节点为 Phase 8、固定 Fabric 单目标，构件、服务端与候选安装证据分开；[锁定正式构件离线复用](#4-功能需求fr)仍阻塞，[客户端验收](#4-功能需求fr)未授权。Phase 9 未启动，逐目标审核精确来源、工具链与运行证据。
+- **第三期**：Phase 10–11，[FR-12](#4-功能需求fr) 只选一个可核验的代表性历史目标，[FR-13](#4-功能需求fr) 对应通用入口、机器接口与[分层发行门禁](#4-功能需求fr)。均未启动；计划任务名不是可运行命令，门禁设计不是运行或发行证据。
+
+### Phase 4 分解：FR-14 → FR-15 → FR-16
+
+严格顺序 `FR-14 → FR-15 → FR-16`。本期只用离线 fixture provider，不下载真实映射、不反编译或重映射；canonical provenance 不能包含机器绝对路径。真实 provider 接入有独立门禁，不由 fixture 支持状态推导。
+
+### Phase 5 分解：FR-17 → FR-18 → FR-19
+
+严格顺序 `FR-17 → FR-18 → FR-19`。三项已有本地离线汇总验收；规划器不依赖 Gradle、文件、网络或进程，不调度构建。
+
+### Phase 6 分解：FR-20 → FR-21 → FR-22
+
+严格顺序 `FR-20 → FR-21 → FR-22`，已有[本地离线汇总验收](../CHANGELOG.md#phase-6-本地离线汇总验收)。配置期只接固定 `TaskProvider` 和静态依赖；执行期消费受验计划，不动态建图。两入口均限 `unverified` fixture，不注册正式 `loomBuild` 或接真实工具链。
+
+### Phase 7 分解：FR-23 → FR-24 → FR-25
+
+严格顺序 `FR-23 → FR-24 → FR-25`。Linux 已有半写/`started` 后中断、清理失败、非零退出及同输入与不同输入各 32 个 JVM 证据；范围不外推到 NTFS、APFS 或断电耐久性。跨平台 CI 配置只是一条验收路径。本阶段分解不接通用 `loomBuild`、远程缓存、自动清扫或通用公开报告。
+
+### Phase 8 分解：FR-26 → FR-27 → FR-28 … → FR-35，后续 FR-36、FR-37、FR-45
+
+先完成 fixture SPI，再打通固定目标。唯一真实目标仍是 Minecraft `1.21.11` + Fabric Loader `0.20.1`、Java 21。`real` 默认关闭；正式编译是 `official → intermediary`，有独立 v2 映射锁、来源校验和可选 Source Overlay。Linux 服务端 G7/G8 与插件 Maven 候选安装是两份证据，后者不验证构建或运行模组。现行正式输入仍按 ADR-024 仅在线；保留原 v1、preview 和 fixture 行为。客户端、Windows/macOS、其他版本/Loader、正式分发与稳定支持均未取得对应验收或审批。
+
+### Phase 9–11 规划：FR-38 … FR-44
+
+FR-38–FR-41 保留原计划的技术顺序和范围。Phase 9 首次 Fabric 通用适配仍只使用 Phase 8 的同一组合；更多版本属于逐目标评审的路线，不是已选目标。Phase 11 复用既有离线 JSON 和候选检查，不把局部能力算作统一入口或正式发行。
 
 实际执行须符合当次[授权范围](../.claude/rules/scope-discipline.md)，不能由阶段进度、规格登记或先前验收自动解锁。
 

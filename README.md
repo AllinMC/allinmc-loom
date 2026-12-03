@@ -4,7 +4,7 @@
 
 ## 状态
 
-仓库尚未正式发版。[Phase 8（FR-10）](docs/PRD.md#fr-10) 已有 Minecraft `1.21.11` + Fabric Loader `0.20.1` 的[官方来源构件补验](docs/specs/phase-8-fabric-target.md#官方来源构件字节一致性补验)、[单目标 Linux 服务端实机验收](docs/specs/phase-8-fabric-target.md#819-linux-服务端实机验收)（G7 服务端、G8 单目标技术门禁）和[Gradle Kotlin 门禁的本地 Maven 候选独立安装验收](docs/specs/fr-10b-2h-gradle-candidate-gate.md#验收与证据)。三类证据不能互相替代，不代表正式支持或分发；不外推到客户端、其他平台或目标。[锁定正式构件离线复用](docs/PRD.md#fr-36)仍阻塞。
+仓库尚未正式发版。[Phase 8（FR-10）](docs/PRD.md#4-功能需求fr) 已有 Minecraft `1.21.11` + Fabric Loader `0.20.1` 的[官方来源构件补验](docs/specs/fabric-target.md#官方来源构件字节一致性补验)、[单目标 Linux 服务端实机验收](docs/specs/fabric-target.md#819-linux-服务端实机验收)（G7 服务端、G8 单目标技术门禁）和[Gradle Kotlin 门禁的本地 Maven 候选独立安装验收](docs/specs/gradle-candidate-gate.md#5-验收标准)。三类证据不能互相替代，不代表正式支持或分发；不外推到客户端、其他平台或目标。[锁定正式构件离线复用](docs/PRD.md#4-功能需求fr)仍阻塞。
 
 **检出范围：**只检出文档基线时，可阅读需求、设计和历史验收记录，但不包含 Gradle Wrapper 或可构建源码，不能执行下文的开发命令。如何定位实现和复验证据，见[实现与证据定位](CONTRIBUTING.md#实现与证据定位)。
 

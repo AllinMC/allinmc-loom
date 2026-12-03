@@ -1,6 +1,6 @@
 # 接口契约：AllinMC Loom
 
-> 本文区分当前公共 Gradle 插件、DSL、任务与 SPI 契约，以及尚未注册的计划接口；交付状态见 [PRD §4](PRD.md#4-功能需求fr)。离线数据库、Source Overlay 与项目级 fixture 映射锁有各自的[任务入口](#4-生命周期任务)。[`loomPlan`](#loomplan) 仅为 `unverified` 本地 fixture 生成[规范 JSON 计划](#fr-19-规范-json-计划)，[`loomBuildFixture`](#loombuildfixture) 在固定骨架内[执行 Worker](specs/phase-6-worker-execution.md)；历史验收见 [Phase 6 本地离线汇总](../CHANGELOG.md#phase-6-本地离线汇总验收)。[`fabricBuild` 与 Fabric 任务](#fr-27-fabricbuild-与-fabric-任务)另分默认关闭、本地 preview 和单目标正式来源模式；Linux 服务端验证是独立显式入口，不是通用构建或报告任务。细化设计见 [FR-03 托管 DSL 与不可变模型](specs/phase-1-dsl-and-immutable-model.md)、[FR-05 Source Overlay](specs/phase-3-source-overlay.md)、[FR-14 Mapping Provider SPI](specs/phase-4-mapping-provider-spi.md)和 [FR-26 后端 SPI](specs/phase-8-backend-spi.md)。
+> 本文区分当前公共 Gradle 插件、DSL、任务与 SPI 契约，以及尚未注册的计划接口；交付状态见 [PRD §4](PRD.md#4-功能需求fr)。离线数据库、Source Overlay 与项目级 fixture 映射锁有各自的[任务入口](#4-生命周期任务)。[`loomPlan`](#loomplan) 仅为 `unverified` 本地 fixture 生成[规范 JSON 计划](#fr-19-规范-json-计划)，[`loomBuildFixture`](#loombuildfixture) 在固定骨架内[执行 Worker](specs/worker-execution.md)；历史验收见 [Phase 6 本地离线汇总](../CHANGELOG.md#phase-6-本地离线汇总验收)。[`fabricBuild` 与 Fabric 任务](#fr-27-fabricbuild-与-fabric-任务)另分默认关闭、本地 preview 和单目标正式来源模式；Linux 服务端验证是独立显式入口，不是通用构建或报告任务。细化设计见 [FR-03 托管 DSL 与不可变模型](specs/dsl-and-immutable-model.md)、[FR-05 Source Overlay](specs/source-overlay.md)、[FR-14 Mapping Provider SPI](specs/mapping-provider-spi.md)和 [FR-26 后端 SPI](specs/backend-spi.md)。
 
 ## 1. 通用约定
 
@@ -26,7 +26,7 @@
 
 随包元 Schema（`engine/src/main/resources/allinmc-path.schema.json`）将路径词汇 `urn:allinmc:loom:vocab:path:v1` 声明为必需。仓内校验用固定的 NetworkNT `1.5.6` 在本地显式注册该方言与 `allinmcPath` 断言，不远程解析。未注册该必需词汇的通用校验器不能直接用这四份 Schema 校验实例；不支持时应拒绝处理，不得忽略路径断言后放行。Schema 只校验文档形状；已有 Java reader 仍承担更严格的语义校验。
 
-这项变更不改变四份 Schema 的资源名或 `$id`、既有 Java reader 入口或公开类型 FQCN，也不改变现有 v1/v2 的 wire 字段、版本或既有合法文档的规范字节。独立正式 Fabric v2 映射锁仍使用标准 Schema（`engine/src/main/resources/fabric-mapping-lock.schema.json`）；版本数据库也仍使用其标准 Schema，仓库的目标记录测试 fixture（`integration-tests/src/test/resources/fixtures/target.schema.json`）不是随包资源。NetworkNT `1.5.6` 已复验离线注册和未注册时明确拒绝；随包资源的实测见 [FR-35 路径处理与分包复验](specs/fr-10b-2h-gradle-candidate-gate.md#路径处理与分包复验2026-11-23)。
+这项变更不改变四份 Schema 的资源名或 `$id`、既有 Java reader 入口或公开类型 FQCN，也不改变现有 v1/v2 的 wire 字段、版本或既有合法文档的规范字节。独立正式 Fabric v2 映射锁仍使用标准 Schema（`engine/src/main/resources/fabric-mapping-lock.schema.json`）；版本数据库也仍使用其标准 Schema，仓库的目标记录测试 fixture（`integration-tests/src/test/resources/fixtures/target.schema.json`）不是随包资源。NetworkNT `1.5.6` 已复验离线注册和未注册时明确拒绝；随包资源的实测见 [FR-35 路径处理与分包复验](specs/gradle-candidate-gate.md#路径处理与分包复验2026-11-23)。
 
 ## 2. 错误约定
 
@@ -48,21 +48,17 @@
 - `AICL-OVERLAY-DUPLICATE`：同层重复逻辑路径。
 - `AICL-OVERLAY-FQCN-COLLISION`：不同逻辑路径产生相同 FQCN。
 - `AICL-OVERLAY-METADATA-COLLISION`：已知元数据文件出现多个候选。
-- `AICL-OVERLAY-READ-FAILURE`：源读取失败；SEC-001 本轮预算合同沿用该码及 `limits.entries`、`limits.depth`、`limits.fileBytes`、`limits.totalBytes` 形式的既有 `fieldPath`，详细限额与诊断见 [Phase 3 §3.3–§3.4](specs/phase-3-source-overlay.md#33-解析算法)，不新增协议字段；SEC-001 已完成窄测、专项及独立只读复核，证据见 [Phase 8 §8.15](specs/phase-8-fabric-target.md#815-fr-27-source-overlay-正式链接线)。
+- `AICL-OVERLAY-READ-FAILURE`：源读取失败；SEC-001 本轮预算合同沿用该码及 `limits.entries`、`limits.depth`、`limits.fileBytes`、`limits.totalBytes` 形式的既有 `fieldPath`，详细限额与诊断见 [Phase 3 §3.3–§3.4](specs/source-overlay.md#33-解析算法)，不新增协议字段；SEC-001 已完成窄测、专项及独立只读复核，证据见 [Phase 8 §8.15](specs/fabric-target.md#815-fr-27-source-overlay-正式链接线)。
 - FR-15 映射错误码：`AICL-MAPPING-CANDIDATE-INVALID`、`AICL-MAPPING-NO-PATH`、`AICL-MAPPING-LOCK-MISMATCH`、`AICL-MAPPING-LOCK-DUPLICATE`、`AICL-MAPPING-CHECKSUM-INVALID`、`AICL-MAPPING-CHECKSUM-MISMATCH`、`AICL-MAPPING-CHECKSUM-UNVERIFIED`、`AICL-MAPPING-PROVENANCE-INVALID`、`AICL-MAPPING-AMBIGUOUS`。
 - FR-17 Planner 诊断码：`AICL-TARGET-STATUS-NOT-ALLOWED`、`AICL-TARGET-UNVERIFIED`、`AICL-LOADER-NO-RELEASE`、`AICL-JAVA-TOOLCHAIN-MISSING`、`AICL-MAPPING-NO-PATH`、`AICL-OVERLAY-MISSING`、`AICL-BACKEND-CAPABILITY-MISSING`、`AICL-TARGET-INPUT-DUPLICATE`。
 
 新增或改变错误码需同步 PRD、架构/接口文档和 ADR（如属于重大架构决策）。
-
-<a id="fr-07a-planner-模型与解析边界"></a>
 
 ### FR-17 Planner 模型与解析边界
 
 `api-model` 提供不可变 `PlannerRequest`、`PlannerTargetInput`、`PlannerTargetIdentity`、`PlannerMappingIdentity`、`JavaAvailability`、`BackendCapabilitySnapshot`、`PlannerPolicy`、`PlannerResolution`、`ResolvedTarget`、`SkippedTarget`、`PlannerDiagnostic` 和 `PlannerDiagnosticCode`。集合在构造时防御性复制并稳定排序；目标身份包含 Minecraft、Loader、Loader version、backend profile 和映射五字段锁定身份。
 
 `engine` 的 `PlannerTargetResolver` 只消费内存快照与显式 fixture capability，不访问 Gradle API、文件、网络或外部进程。它逐目标检查数据库绑定、状态和 `unverified` 策略、Loader 发行版本、Java host/compiler/runtime/worker、映射决策、Overlay 身份和 backend 能力；单个目标失败只生成 `SkippedTarget`，不会阻断其他目标。默认缺 backend 时返回 `AICL-BACKEND-CAPABILITY-MISSING`。仅当 `requireBackend=false` 且 `requiredBackendCapabilities` 为空时，未提供 backend 的目标才可以通过其余检查进入 resolved；此时 `ResolvedTarget.backend()` 与 `identity.backendProfile()` 均为 `null`，不从数据库名称推断能力，不表示目标可执行。
-
-<a id="fr-07b-内存-dag已通过本地离线验收未发版"></a>
 
 ### FR-18 内存 DAG（已通过本地离线验收，未发版）
 
@@ -73,11 +69,9 @@
 
 | 身份 | 来源与用途 |
 |---|---|
-| 节点 ID | `v1:` 加完整目标元组与节点类型按[规格 §2](specs/phase-5-build-dag.md)编码后的 SHA-256。元组包括记录 ID、Minecraft 版本、Loader ID/版本、后端 ID/profile 版本及选中映射五字段；显示用 `targetId` 不用于判等。 |
+| 节点 ID | `v1:` 加完整目标元组与节点类型按[规格 §2](specs/build-dag.md)编码后的 SHA-256。元组包括记录 ID、Minecraft 版本、Loader ID/版本、后端 ID/profile 版本及选中映射五字段；显示用 `targetId` 不用于判等。 |
 | 节点输入 | 在目标元组之外，从同一 `request.database()` 取 `schema / snapshotId / contentSha256`，并记录解析所得 Overlay 内容摘要。Java 要求来自版本记录，可用值来自调用方，分四栏：host（`hostMin / hostJava`）、compiler（`compiler / compilerJavas`）、worker（`worker / workerJavas`）、runtime（`runtime / runtimeJavas`）。可用值不代表已选 JDK；单改这些输入不改变节点 ID。 |
 | 整体计划身份 | 节点 ID 不是缓存键。FR-18 不序列化或散列整个计划；`planSha256` 由 FR-19 定义。 |
-
-<a id="fr-07c-规范-json-计划"></a>
 
 ### FR-19 规范 JSON 计划
 
@@ -92,7 +86,7 @@
 
 数据库、Overlay 和选中映射的内容 SHA-256 在 JSON 中统一为小写。只改数据库或 Overlay 摘要的大小写不改变正文；若选中映射摘要的原始拼写已改变 FR-18 图的节点 ID，FR-19 保留该 ID，不根据小写后的 JSON 重算，也不保证两个计划摘要相同。
 
-`requestedTargets` 保留重复声明；`resolvedTargets` 包含其后被 FR-18 排除的目标，`skippedTargets` 和 `excludedTargets` 分别记录 FR-17 的跳过和 FR-18 的排除。节点按完整目标元组关联，`topologicalOrder` 保留 FR-18 的完整顺序；顶层 `diagnostics` 不重复追加分组诊断。全部字段与数组顺序见 [v1 投影表](specs/phase-5-build-plan-json.md#v1-java-与字节契约)。
+`requestedTargets` 保留重复声明；`resolvedTargets` 包含其后被 FR-18 排除的目标，`skippedTargets` 和 `excludedTargets` 分别记录 FR-17 的跳过和 FR-18 的排除。节点按完整目标元组关联，`topologicalOrder` 保留 FR-18 的完整顺序；顶层 `diagnostics` 不重复追加分组诊断。全部字段与数组顺序见 [v1 投影表](specs/build-plan-json.md#v1-java-与字节契约)。
 
 ## 3. 公共插件与 DSL
 
@@ -119,16 +113,12 @@ loom {
 - **默认值**：`execution.parallel=true`、`maxWorkers=8`、`maxProcesses=3`、`maxLegacyProcesses=1`、`failFast=false`、`mappings.policy=auto`、`cache.enabled=true`。
 - **错误**：缺少 Minecraft 版本、重复目标、非法 Loader ID、非法并发值必须给出稳定错误码和字段路径。
 
-<a id="loomplannerinputfr-08a"></a>
-
 ### `loom.planner.input`（FR-20）
 
 - **类型**：Gradle 托管 `RegularFileProperty`，通过 `loom { planner { input.set(...) } }`（或等价 Groovy DSL）声明，作为 [`loomPlan`](#loomplan) 的必需 `@InputFile`。
 - **默认路径**：项目目录下的 `fixtures/allinmc-loom.planner.json`；配置阶段不读取文件内容。
 - **格式边界**：只接受 `schemaVersion: 1` 的本地 UTF-8 JSON fixture。任务执行时，`PlannerFixtureLoader` 显式投影字段，并用 `engine` JAR 随包的 JSON Schema（仓库源文件 `engine/src/main/resources/planner-input.schema.json`）离线检查形状，最终返回不携带 Gradle 对象的不可变 `PlannerRequest`。禁止未知字段、时间、随机 ID、工作区 ID 和机器绝对路径。
 - **验证边界**：fixture 数据库记录只允许 `unverified`。映射摘要是 fixture 声明；校验其格式，但不读取映射文件或核验实际映射字节，不构成真实 Minecraft/Loader/backend 支持证据。
-
-<a id="fr-08b-fixture-槽位"></a>
 
 ### FR-21 fixture 槽位
 
@@ -144,8 +134,6 @@ loom {
     }
 }
 ```
-
-<a id="离线-fixturecatalog-示例fr-06c"></a>
 
 ### 离线 `fixtureCatalog` 示例（FR-16）
 
@@ -211,7 +199,7 @@ loom {
 - **方法 / 任务**：Gradle task
 - **请求**：托管 `loom.sources` 声明、当前目标 ID、Minecraft 版本族和 Loader。
 - **响应**：当前调用唯一工作区中的稳定 Source Overlay manifest，记录固定高到低层顺序 `TARGET`、`LOADER`、`VERSION_FAMILY`、`SHARED`、选中项、shadowed 项、策略和 SHA-256。任务只纳入与当前 versionFamily、loaderId、targetId 匹配的声明；shared 根始终兼容。
-- **错误**：返回 `AICL-OVERLAY-ROOT-MISSING`、`AICL-OVERLAY-PATH-ESCAPE`、`AICL-OVERLAY-DUPLICATE`、`AICL-OVERLAY-FQCN-COLLISION`、`AICL-OVERLAY-METADATA-COLLISION` 或既有 `AICL-OVERLAY-READ-FAILURE`。SEC-001 的解析预算、流式摘要及超限诊断合同见 [Phase 3 §3.3–§3.4](specs/phase-3-source-overlay.md#33-解析算法)，该问题已通过窄测、专项及独立只读复核确认修复；只约束解析动作，不承诺约束任务动作前的 `@InputFiles` 指纹，也不改变 canonical manifest 身份或增加 DSL。
+- **错误**：返回 `AICL-OVERLAY-ROOT-MISSING`、`AICL-OVERLAY-PATH-ESCAPE`、`AICL-OVERLAY-DUPLICATE`、`AICL-OVERLAY-FQCN-COLLISION`、`AICL-OVERLAY-METADATA-COLLISION` 或既有 `AICL-OVERLAY-READ-FAILURE`。SEC-001 的解析预算、流式摘要及超限诊断合同见 [Phase 3 §3.3–§3.4](specs/source-overlay.md#33-解析算法)，该问题已通过窄测、专项及独立只读复核确认修复；只约束解析动作，不承诺约束任务动作前的 `@InputFiles` 指纹，也不改变 canonical manifest 身份或增加 DSL。
 
 ### `loomPlan`
 
@@ -234,8 +222,6 @@ loom {
 - **真实异常**：无效计划、目标不匹配和内部状态无效分别报告 `AICL-EXECUTION-PLAN-INVALID`、`AICL-EXECUTION-TARGET-MISMATCH` 或 `AICL-EXECUTION-STATE-INVALID`；缺少必需文件或意外的 Worker 错误也可能由 Gradle 报告。两种失败策略都不会把这些异常或发布失败记作业务 `FAILED`。
 - **当前边界**：只演练 `unverified` 本地 fixture，不证明真实 Minecraft、Loader 或后端受支持。不选真实工具链、不生成模组 JAR，不注册正式 `loomBuild`、`loomBuildTarget`、`loomVerify` 或 `loomReport`，不提供构件缓存、发布或公共执行报告。未新增公共 DSL、任务、隔离选项或状态字段；内部任务名与状态文件不是公共契约。
 
-<a id="fr-09b-engine-内部构件发布协议"></a>
-
 ### FR-24 engine 内部构件发布协议
 
 FR-24 当前只提供 `engine` 内部 Java API，不新增 Gradle DSL、任务或公共缓存配置。调用方显式构造 `ArtifactPublicationRequest`，提供对象根、单级 `invocationId`、单级 `targetToken`、可选已知 SHA-256、受控 JAR `Limits` 和 `AUTO` / `SHARED` / `PRIVATE` 模式；`ArtifactPublisher` 返回包含存储范围、相对引用、长度和实际摘要的 `ArtifactPublicationResult`。
@@ -245,8 +231,6 @@ FR-24 当前只提供 `engine` 内部 Java API，不新增 Gradle DSL、任务�
 - `SHARED` 在同一 FileStore 使用不覆盖的硬链接 create-if-absent 竞争，终点已存在时复验长度、摘要和格式；损坏对象、权限、空间和未知 I/O 失败闭锁。`AUTO` 只在明确共享不支持或跨 FileStore 时降级到当前目标 `outputs/` 私有副本。
 - 共享对象和私有副本均在返回前复验，发布成功后删除当前暂存别名；FR-24 不提供 manifest、恢复、GC、远程缓存、正式 `loomBuild` 或真实工具链。
 
-<a id="fr-09c-engine-内部调用清单与故障恢复协议"></a>
-
 ### FR-25 engine 内部调用清单与故障恢复协议
 
 FR-25 仅提供不依赖 Gradle 的 engine 内部协议。C1/C2 已实现每个调用/目标的不可变清单模型、规范 JSON 编解码、随包 Schema、同目录 pending、最终不覆盖 finalize、只读恢复分类和显式 abandon；C3 已完成 Linux 独立进程中断/重启、故障注入及同输入/不同输入各 32 JVM 压力验收。清单使用 FR-24 的调用/目标身份、相对 artifact 引用、存储范围、长度、SHA-256 和最小稳定输入身份，不包含绝对路径、PID、机器名、时间或随机值。
@@ -254,25 +238,25 @@ FR-25 仅提供不依赖 Gradle 的 engine 内部协议。C1/C2 已实现每个�
 - 状态只允许 `PREPARED`、`VERIFIED`、`COMMITTED`、`FAILED`；最终清单不可回退或覆盖。相同最终清单的重复 finalize 是幂等成功，冲突或损坏清单失败闭锁。
 - 重启恢复默认只读，返回 `COMMITTED`、`INCOMPLETE`、`CORRUPT` 或 `UNKNOWN`；不根据 PID、mtime、目录年龄或进程存活猜测所有权，不自动接管、续跑、删除或 GC。
 - 显式 `finalize` 必须重新校验 owner marker、清单归属、artifact 路径、普通文件类型、长度、SHA-256 和 JAR 格式；显式 `abandon` 只删除当前调用明确绑定的临时清单/暂存路径，保留共享对象、已提交副本和其他调用。清理失败必须可观察且不得伪装成完全成功。
-- 本批次已验收 Linux 独立进程半写/started 后中断、清理失败注入、无效动作非零退出、恢复分类、清理隔离，以及同输入/不同输入各 32 个独立 JVM 压力；Windows NTFS 和 macOS APFS 列为后续补验。不接正式 `loomBuild`、Gradle DSL、远程缓存或公共报告。详见 [FR-25 规格](specs/phase-7-invocation-recovery.md)。
+- 本批次已验收 Linux 独立进程半写/started 后中断、清理失败注入、无效动作非零退出、恢复分类、清理隔离，以及同输入/不同输入各 32 个独立 JVM 压力；Windows NTFS 和 macOS APFS 列为后续补验。不接正式 `loomBuild`、Gradle DSL、远程缓存或公共报告。详见 [FR-25 规格](specs/invocation-recovery.md)。
 
 ### `loomBuild`
 
-- **状态**：[FR-43 的计划入口](specs/fr-13b-unified-tasks.md)，尚未注册为 Gradle 任务，不是当前可运行命令。
+- **状态**：[FR-43 的计划入口](specs/unified-tasks.md)，尚未注册为 Gradle 任务，不是当前可运行命令。
 - **计划请求**：已解析目标及其计划。
 - **计划响应**：每个成功目标的已校验不可变构件和调用清单。
 - **计划错误语义**：独立目标按 `failFast` 策略隔离失败；依赖失败阻断后继节点。
 
 ### `loomVerify`
 
-- **状态**：[FR-43 的计划入口](specs/fr-13b-unified-tasks.md)，尚未注册为 Gradle 任务，不是当前可运行命令。
+- **状态**：[FR-43 的计划入口](specs/unified-tasks.md)，尚未注册为 Gradle 任务，不是当前可运行命令。
 - **计划请求**：构件、清单、锁文件和元数据。
 - **计划响应**：校验结果与稳定诊断。
 - **计划错误语义**：格式、校验和、来源、元数据或声明能力不匹配时失败。
 
 ### `loomReport`
 
-- **状态**：计划接口，未注册为 Gradle 任务；不是当前可运行的命令。范围见 [FR-42](PRD.md#fr-42) 和 [FR-43](PRD.md#fr-43)。
+- **状态**：计划接口，未注册为 Gradle 任务；不是当前可运行的命令。范围见 [FR-42](PRD.md#4-功能需求fr) 和 [FR-43](PRD.md#4-功能需求fr)。
 - **计划请求**：当前调用的计划、事件和结果。
 - **计划响应**：机器可读 JSON 报告与人类可读摘要。
 - **计划约束**：报告写入仅允许当前调用的唯一目录。当前可用的输出按具体入口读取，如 [`loomPlan` 的 fixture 计划](#loomplan)与 [Fabric 任务的调用清单](#fr-27-fabricbuild-与-fabric-任务)；它们不是通用执行报告。
@@ -298,15 +282,11 @@ public interface MappingProvider {
 
 FR-14 已提供不依赖 Gradle API 的 `MappingRequest`、`MappingSelection`、`MappingSupportResult`、`MappingTransformationStep`、`MappingCandidate`、`MappingResolution`、`MappingErrorCode` 和 `MappingException`。FR-15 增加 `MappingSelectionMode`、`MappingScore`、`MappingCandidateEvaluation`、`MappingResolutionDecision` 以及 engine 层的 `MappingContentSource`、`MappingResolver` 和独立决策 canonical 序列化；解析器只接受受控 fixture 字节，执行 provider/命名空间/能力/转换路径过滤、来源绑定、实际 SHA-256 验证、锁定五字段精确匹配和 `declared-priority-v1` 自动评分。`MappingProvider` 的 `supports/resolve` 语义保持不变。FR-16 复用该解析器重放选中映射，不把 AUTO 决策摘要当成锁身份，不引入真实 provider、网络或重映射。
 
-<a id="fr-10a-engine-内部-backend-spi"></a>
-
 ### FR-26 engine 内部 Backend SPI
 
 FR-26 已在 `api-model` 提供不依赖 Gradle 的不可变 backend 请求、能力、四角色工具链描述、typed `BackendStep`、`BackendResolution`、`BackendException` 和稳定 `AICL-BACKEND-*` 诊断；`engine` 提供显式 `FixtureBackendRegistry` 与 `FixtureBackendResolver`。fixture resolver 只验证目标/profile/Loader、Java 最低要求、能力、remap 决策和步骤拓扑，不联网、不读文件、不启动进程，不代表真实 Minecraft/Loader 支持。
 
 能力集合、backend ID、步骤 ID 和前置关系均稳定排序并防御复制；未知能力、重复/未知前置、循环、能力/工具链/remap 冲突均失败闭锁。FR-26 不接正式任务图；真实 Fabric 目标另见 [FR-27 专用任务](#fr-27-fabricbuild-与-fabric-任务)。
-
-<a id="fr-10b-第一阶段-fabric-fixture-契约"></a>
 
 ### FR-27 第一阶段 Fabric fixture 契约
 
@@ -316,8 +296,6 @@ FR-26 已在 `api-model` 提供不依赖 Gradle 的不可变 backend 请求、�
 
 `FabricBuildResult` 只有两个状态：`FIXTURE_ONLY` 与 `FAILED`。fixture 解析成功返回 `success=true`、`FIXTURE_ONLY`/`UNVERIFIED`，不提交 `COMMITTED` 清单且 `artifact` 为空；任何失败返回 `FAILED`，不提交清单且不携带构件。该结果不是构件发布结果，也不构成真实 Minecraft/Fabric/backend 支持；该批 fixture 验收不覆盖正式 Gradle 任务、compile/package/remap、Minecraft 进程、FR-24、FR-25 正式接线和 client/server smoke。
 
-<a id="fr-10b-2b2d-engine-执行边界"></a>
-
 ### FR-27 的 FR-29–FR-31 engine 执行边界
 
 FR-29–FR-31 只增加不依赖 Gradle 任务图的 engine 执行边界，所有网络与文件访问均通过注入式 transport、调用级工作区和显式对象根进入，不能在配置阶段运行。`FabricExecutionMetadataLoader` 读取 Mojang manifest、精确 version JSON 和 Fabric Meta；`JdkFabricExecutionTransport` 使用 HTTPS、禁止重定向并限制流式响应。`FabricProvenanceRecord`/`FabricProvenanceVerifier` 绑定来源 URI、声明摘要、实际摘要、验证阶段和 parser 版本。
@@ -326,17 +304,13 @@ FR-29–FR-31 只增加不依赖 Gradle 任务图的 engine 执行边界，所�
 
 `FabricMappingProvider` 通过 Fabric Meta v2 选择 stable Intermediary/Yarn，构造受控 Maven URL，校验 `.sha256` sidecar、实际 Tiny/Tiny v2 namespace header，并输出 `MappingCandidate`、provenance 和 transformation path；`MappingResolver` 复用实际 header 校验。该 engine 批次不改变 `fixture://` 的 v1 锁；[正式来源任务](#fr-27-fabricbuild-与-fabric-任务)使用独立 v2。真实映射转换与 remap 使用批准的 mapping-io 0.7.1 + tiny-remapper 0.15.0，仅在 process-isolated Worker 中执行，不进入 engine implementation 或公共 DSL。
 
-<a id="fr-10b-2e-编译重映射与打包-contract"></a>
-
 ### FR-32 编译、重映射与打包 contract
 
 FR-32 已从 engine 纯值契约接入 opt-in 正式任务。`api-model` 的 `FabricCompileRequest`、`FabricRemapRequest`、`FabricRemapResult` 及相关构件、mapping、namespace、toolchain 值对象绑定 Overlay manifest digest、游戏/依赖构件、mapping facts、compiler/worker/runtime Java、release、classpath、processor 和参数白名单；canonical identity 不写绝对路径、PID、时间、调用 ID 或 Gradle 对象。模型构造时执行空值、摘要、列表/映射不可变性和正数 release 等输入校验。
 
-`FabricCompileWorkAction` 使用 Gradle 公共 `JavaToolchainService`/`JavaLauncher`，以 `processIsolation()` 在 Worker 内通过 `ToolProvider` javac 编译；默认 release 为 21。`FabricRemapEngine` 根据 `FabricNamespaceFacts.sameNamespace()` 得出 `NOT_REQUIRED` 或 `REQUIRED`，拒绝声明决策与事实冲突；真实 remap 仅在 process-isolated Worker 使用 tiny-remapper 0.15.0 + mapping-io 0.7.1。正式 Worker 在调用独占 raw/staged JAR 中执行归档规范化：原名排序、固定 0 时间与 DEFLATED 级别，条目内容保持且有界验证实际长度/CRC；关闭后才对实际归档计算 SHA-256/长度，既有 remap-result 及下游身份绑定该实际字节。preview/probe、直接源根选择、任务、DSL 与协议均不变。跨时刻固定输入窄测由两处摘要断言红转 1/1 绿，离线专项 24/24，全量离线 878 项通过、2 项原联网 opt-in 按预期跳过，无失败或错误（专项已包含）。42/42 个 Gradle 动作实际执行，Checkstyle Main/Test、Spotless、`validatePlugins` 均通过；限定代码的只读防御复核无阻断，不是整仓审计，见 [§8.15](specs/phase-8-fabric-target.md#815-fr-27-source-overlay-正式链接线)；不据此声明公网复跑、游戏运行或离线复用。
+`FabricCompileWorkAction` 使用 Gradle 公共 `JavaToolchainService`/`JavaLauncher`，以 `processIsolation()` 在 Worker 内通过 `ToolProvider` javac 编译；默认 release 为 21。`FabricRemapEngine` 根据 `FabricNamespaceFacts.sameNamespace()` 得出 `NOT_REQUIRED` 或 `REQUIRED`，拒绝声明决策与事实冲突；真实 remap 仅在 process-isolated Worker 使用 tiny-remapper 0.15.0 + mapping-io 0.7.1。正式 Worker 在调用独占 raw/staged JAR 中执行归档规范化：原名排序、固定 0 时间与 DEFLATED 级别，条目内容保持且有界验证实际长度/CRC；关闭后才对实际归档计算 SHA-256/长度，既有 remap-result 及下游身份绑定该实际字节。preview/probe、直接源根选择、任务、DSL 与协议均不变。跨时刻固定输入窄测由两处摘要断言红转 1/1 绿，离线专项 24/24，全量离线 878 项通过、2 项原联网 opt-in 按预期跳过，无失败或错误（专项已包含）。42/42 个 Gradle 动作实际执行，Checkstyle Main/Test、Spotless、`validatePlugins` 均通过；限定代码的只读防御复核无阻断，不是整仓审计，见 [§8.15](specs/fabric-target.md#815-fr-27-source-overlay-正式链接线)；不据此声明公网复跑、游戏运行或离线复用。
 
 `FabricPackageRequest`、`FabricPackageContract`、`FabricPackageVerifier`、`FabricPackageResult`、`FabricPackageStatus`、`FabricPackageFailure` 和 `FabricPackageException` 定义确定性 JAR package：entry 名称规范化并排序，生成固定 manifest，固定时间戳为零，统一 DEFLATED 压缩；关闭后复验 JAR 结构、manifest、长度和 SHA-256，拒绝重复 entry、非法路径和符号链接。成功结果状态固定为 `VERIFIED`，随后由 FR-33 workflow 发布并提交 `COMMITTED`；失败只清理当前 staging 并返回稳定 code/fieldPath。
-
-<a id="fr-10b-2f-发布编排"></a>
 
 ### FR-33 发布编排
 
@@ -346,11 +320,9 @@ Fabric 摘要以当前 invocation/target 目录下的规范 sidecar 保存，记
 
 FR-33 已由 opt-in Fabric 任务链调用，真实 tiny-remapper 只通过 gradle-plugin 内部 process-isolated Worker 执行，依赖版本固定为 0.15.0/0.7.1 并记录 verification metadata；不接正式通用 `loomBuild` 或 Minecraft 进程。
 
-<a id="fr-10b-fabricbuild-与-fabric-任务"></a>
-
 ### FR-27 `fabricBuild` 与 Fabric 任务
 
-`loom.fabricBuild` 默认 `enabled = false`；任务固定可发现，禁用时构建入口跳过，不准备输入、不解析 Fabric 工具依赖或输出构件。启用的 `mode = 'local'` 保留本地 `inputArtifact`/`mappingFile` preview，复用 `loomFabricCompile → loomFabricRemap → loomFabricPackage → loomFabricPublish → loomBuildFabric`；既有 [本地验收](specs/phase-8-fabric-target.md#813-fr-27-受控本地验收记录) 不覆盖正式来源模式。
+`loom.fabricBuild` 默认 `enabled = false`；任务固定可发现，禁用时构建入口跳过，不准备输入、不解析 Fabric 工具依赖或输出构件。启用的 `mode = 'local'` 保留本地 `inputArtifact`/`mappingFile` preview，复用 `loomFabricCompile → loomFabricRemap → loomFabricPackage → loomFabricPublish → loomBuildFabric`；既有 [本地验收](specs/fabric-target.md#813-fr-27-受控本地验收记录) 不覆盖正式来源模式。
 
 正式来源模式仅接受 Minecraft `1.21.11` + Fabric Loader `0.20.1`。Groovy DSL：
 
@@ -370,22 +342,20 @@ loom {
 
 - `loomUpdateFabricMappingLock` 只在显式运行时更新独立 v2 `gradle/allinmc-loom.fabric-mapping.lock`。`loomUpdateLock`、`loomValidate` 的 v1 fixture 锁语义和 `loomBuildFixture` 不变。
 - `loomBuildFabric` 在 `real` 模式前置 `loomFabricPrepare`，只读重放 v2 锁，不隐式更新。准备任务在执行期输出已校验的 client、Loader、编译依赖及来源 facts，server 只记录 descriptor。Java 源使用 `official` 命名空间，产物为 `intermediary`；不提供 Yarn/named 编译视图。
-- 此模式仅支持在线执行；`--offline` 以 `AICL-FABRIC-OFFLINE` 稳定失败，不支持锁定正式输入的离线复用。失败不提交新的 `COMMITTED`；该状态只表示构件发布，不是游戏运行或支持证明。第一切片的历史结果见[§8.14](specs/phase-8-fabric-target.md#814-fr-27-第一正式来源切片)。
+- 此模式仅支持在线执行；`--offline` 以 `AICL-FABRIC-OFFLINE` 稳定失败，不支持锁定正式输入的离线复用。失败不提交新的 `COMMITTED`；该状态只表示构件发布，不是游戏运行或支持证明。第一切片的历史结果见[§8.14](specs/fabric-target.md#814-fr-27-第一正式来源切片)。
 
 #### WCPE 布局的 client JAR 在线复用（FR-45）
 
 - 对已合法启用的 `real` 构建，运行 `./gradlew loomBuildFabric -PloomWcpeCacheReuse=true` 才尝试复用。默认根为本次 Gradle User Home 下的 `caches/fabric-loom`；可在 Gradle 的 `gradle.properties` 设置 `systemProp.fabric.loom.cache.dir` 为已有 WCPE 缓存的绝对根目录，或传等价的 `-Dfabric.loom.cache.dir`。未设置或空值采用默认根；非空但不可用的覆盖值不转去默认根。
 - `loomFabricPrepare` 在线通过官方声明和 v2 映射锁复验后，只尝试该根下的 `1.21.11/minecraft-client.jar`。精确原件命中最多省一次 client GET，仍需联网完成其余请求；缺失、不安全或校验失败则按原规则官方下载。缓存和锁不写回，命中不改变规范构件身份。`--info` 可查看命中或回退原因；移除该 `-P` 即恢复原下载路径。
-- 不用于 `local`、锁更新或服务端运行输入。若服务端命令按既有依赖先构建模组，该构建的 `loomFabricPrepare` 仍遵守上述开关。WCPE 缓存路径兼容不是旧插件、DSL、任务、Yarn 或派生物兼容，见 [FR-45 主规格](specs/fr-45-wcpe-client-cache.md)。
+- 不用于 `local`、锁更新或服务端运行输入。若服务端命令按既有依赖先构建模组，该构建的 `loomFabricPrepare` 仍遵守上述开关。WCPE 缓存路径兼容不是旧插件、DSL、任务、Yarn 或派生物兼容，见 [FR-45 主规格](specs/wcpe-client-cache.md)。
 
 #### Source Overlay 接线合同（切片已验收，未发版）
 
 - 不新增 DSL 或公共任务，默认仍关闭。仅启用、合法的 `real` 目标且直接 `fabricBuild.sourceRoots` 为空时，正式链采用现有 `loom.sources`；非空直接根明确优先，不调度 `loomResolveSources`，保持原直接根输入和身份语义。本地 preview、禁用和其他不适用路径不因此调度 Overlay。
 - `loom.sources.versionFamily`、`targetId` 与 `shared`/`versioned`/`loader`/`target` 沿用原声明；Java、资源均以相对于各自根的逻辑路径解析。复用既有层级、冲突规则与 manifest Schema，选中目录在调用级工作区 staged，仅选中 Java 进入编译、选中资源保持逻辑路径进入包；单份 `fabric.mod.json` 原样保留、不合并，多候选在正式准备前阻断。
 - compile 通过托管 Provider 消费可选的 `overlaySources`、`overlayManifest` 并复验 canonical 正文摘要、选中集合及逐文件摘要；`compile.jar` 的 `AllinMC-Overlay-Manifest-Sha256` 为 manifest `contentSha256`。package/publish 复验同一 manifest 与产物，包的 `AllinMC-Overlay-Identity`、Fabric summary sidecar 的 `overlayIdentity` 使用 `overlay:sha256:<contentSha256>`，正式 `planSha256`/`inputKey` 同时绑定该身份；未使用 Overlay 不得伪造该前缀。
-- 接线切片的专项、全量回归、静态检查及联网 Overlay 构件验收保留为历史结果，证据见[§8.15](specs/phase-8-fabric-target.md#815-fr-27-source-overlay-正式链接线)，不沿用第一切片的历史通过数据。配置缓存二次复用来自修改选中资源的离线 TestKit 双跑；历史联网仅验证 Isolated Projects 下首次保存，SEC-001 修复本轮未联网复跑。原安全扫描发现的 `SEC-001` 中危可用性风险已由解析预算与流式摘要修复，经本轮专项及独立只读复核确认；预算真源见 [Phase 3 §3.3–§3.4](specs/phase-3-source-overlay.md#33-解析算法)，不外推为 Gradle 指纹阶段资源限制或整仓安全全绿；不新增运行时、其他 Loader、通用 `loomBuild`、Yarn 或离线缓存复用，不声明正式支持。
-
-<a id="linux-服务端运行验证fr-10b-2g开发中"></a>
+- 接线切片的专项、全量回归、静态检查及联网 Overlay 构件验收保留为历史结果，证据见[§8.15](specs/fabric-target.md#815-fr-27-source-overlay-正式链接线)，不沿用第一切片的历史通过数据。配置缓存二次复用来自修改选中资源的离线 TestKit 双跑；历史联网仅验证 Isolated Projects 下首次保存，SEC-001 修复本轮未联网复跑。原安全扫描发现的 `SEC-001` 中危可用性风险已由解析预算与流式摘要修复，经本轮专项及独立只读复核确认；预算真源见 [Phase 3 §3.3–§3.4](specs/source-overlay.md#33-解析算法)，不外推为 Gradle 指纹阶段资源限制或整仓安全全绿；不新增运行时、其他 Loader、通用 `loomBuild`、Yarn 或离线缓存复用，不声明正式支持。
 
 #### Linux 服务端运行验证（FR-34，开发中）
 
@@ -402,8 +372,8 @@ fabricBuild {
 
 为验收准备单个最小模组，`fabric.mod.json` 声明 `entrypoints.server`；在 `DedicatedServerModInitializer.onInitializeServer()` 完成时，从 `System.getProperty("aicl.fabric.smoke.nonce")` 取 nonce（不存在时不输出），输出独立一行 `AICL_SERVER_MOD_INITIALIZED:<modId>:<nonce>`。`modId` 须与本次发布 JAR 的元数据一致；发现日志或仅把 JAR 放进目录不能替代探针。
 
-工作区、`stdout.log`、`stderr.log` 和成功的 `server-smoke.json` 限于本次调用的 `server-smoke/`。成功需要当前进程就绪、回环 TCP 可连、初始化探针匹配且 `stop` 后退出码为 `0`。启动后失败保留有界日志和 `server-smoke-failure.json`，不会产生成功报告或撤销已有 `COMMITTED`；启动前拒绝以任务诊断为准。运行需要可读的 Linux `/proc` 以核对监听端口归属，以及支持同目录硬链接的报告文件系统。该入口仅用于受控验证，不是部署或运行不可信模组的沙箱。[Phase 8 §8.19](specs/phase-8-fabric-target.md#819-linux-服务端实机验收)记录本机 Linux 单目标 G7 服务端实跑与 G8 技术通过证据；并不表示已正式发版或验证客户端、其他目标和平台。
+工作区、`stdout.log`、`stderr.log` 和成功的 `server-smoke.json` 限于本次调用的 `server-smoke/`。成功需要当前进程就绪、回环 TCP 可连、初始化探针匹配且 `stop` 后退出码为 `0`。启动后失败保留有界日志和 `server-smoke-failure.json`，不会产生成功报告或撤销已有 `COMMITTED`；启动前拒绝以任务诊断为准。运行需要可读的 Linux `/proc` 以核对监听端口归属，以及支持同目录硬链接的报告文件系统。该入口仅用于受控验证，不是部署或运行不可信模组的沙箱。[Phase 8 §8.19](specs/fabric-target.md#819-linux-服务端实机验收)记录本机 Linux 单目标 G7 服务端实跑与 G8 技术通过证据；并不表示已正式发版或验证客户端、其他目标和平台。
 
 ### `MinecraftBackend`
 
-`MinecraftBackend` 是通用后端的设计概念，不是当前可供实现的公共接口。现有后端契约见 [FR-26 主规格](specs/phase-8-backend-spi.md)：后端只依赖可序列化模型/API，以纯值工具链描述、类型化步骤、能力声明和结构化不支持原因表达边界；Gradle 任务适配由插件层负责。通用 registry 与适配边界仍属 [FR-38 计划](specs/fr-11a-backend-registry.md)，不预定公共签名。
+`MinecraftBackend` 是通用后端的设计概念，不是当前可供实现的公共接口。现有后端契约见 [FR-26 主规格](specs/backend-spi.md)：后端只依赖可序列化模型/API，以纯值工具链描述、类型化步骤、能力声明和结构化不支持原因表达边界；Gradle 任务适配由插件层负责。通用 registry 与适配边界仍属 [FR-38 计划](specs/backend-registry.md)，不预定公共签名。

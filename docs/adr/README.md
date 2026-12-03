@@ -20,7 +20,7 @@
 
 ### ADR-0006：Gradle Kotlin 候选门禁
 
-叙事原件路径为 `docs/adr/0006-kotlin-candidate-build-logic.md`；现行入口与验证证据见 [FR-35 主规格](../specs/fr-10b-2h-gradle-candidate-gate.md)。
+叙事原件路径为 `docs/adr/0006-kotlin-candidate-build-logic.md`；现行入口与验证证据见 [FR-35 主规格](../specs/gradle-candidate-gate.md)。
 
 <a id="adr-0007"></a>
 

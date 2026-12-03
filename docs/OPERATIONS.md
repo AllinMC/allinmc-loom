@@ -10,10 +10,10 @@
 
 初始化与开发前置：
 
-1. 使用仓库自带的 Gradle Wrapper（`./gradlew` 或 `gradlew.bat`），由 Wrapper 配置 `gradle/wrapper/gradle-wrapper.properties` 固定 Gradle `9.9.1`；JDK 17 是仓库开发基线。见 [ADR-011](adr/decision-register.md#adr-011-phase-0-构建基线与模块边界)与 [ADR-012](adr/decision-register.md#adr-012-isolated-projects-下的模块本地配置)，不宣称最低版本或完整兼容范围。固定 Fabric 目标的[正式编译](specs/fr-10b-2e-compile-remap-package.md)和[独立 Linux 服务端验证](specs/fr-10b-2g-linux-server-smoke.md)分别使用 Java 21 编译工具链和 Java 21 运行时，不改变仓库开发基线。
+1. 使用仓库自带的 Gradle Wrapper（`./gradlew` 或 `gradlew.bat`），由 Wrapper 配置 `gradle/wrapper/gradle-wrapper.properties` 固定 Gradle `9.9.1`；JDK 17 是仓库开发基线。见 [ADR-011](adr/decision-register.md#adr-011-phase-0-构建基线与模块边界)与 [ADR-012](adr/decision-register.md#adr-012-isolated-projects-下的模块本地配置)，不宣称最低版本或完整兼容范围。固定 Fabric 目标的[正式编译](specs/compile-remap-package.md)和[独立 Linux 服务端验证](specs/linux-server-smoke.md)分别使用 Java 21 编译工具链和 Java 21 运行时，不改变仓库开发基线。
 2. 使用离线 fixture 映射锁时，按下文准备匹配的版本数据库快照、fixture 目录表和项目锁。正式 Fabric 来源采用[独立 v2 映射锁](API.md#fr-27-fabricbuild-与-fabric-任务)，仍须在线，`--offline` 失败。可选的 WCPE client JAR 只读复用不改变这一边界。
 3. 通过 Gradle 任务执行构建；不要在配置阶段下载、解压、反编译或启动外部进程。
-4. 用 [`loomPlan` 的 JSON 计划](API.md#loomplan)查看 fixture 目标、跳过原因与诊断；查看 [Fabric 构件发布](API.md#fr-33-发布编排)的本次调用清单和 sidecar。`COMMITTED` 只证明构件发布；[Linux 服务端验证](specs/phase-8-fabric-target.md#816-fr-34-linux-服务端验证入口)为独立显式入口，按单独运行报告判定。
+4. 用 [`loomPlan` 的 JSON 计划](API.md#loomplan)查看 fixture 目标、跳过原因与诊断；查看 [Fabric 构件发布](API.md#fr-33-发布编排)的本次调用清单和 sidecar。`COMMITTED` 只证明构件发布；[Linux 服务端验证](specs/fabric-target.md#816-fr-34-linux-服务端验证入口)为独立显式入口，按单独运行报告判定。
 
 ## 2. 升级
 
