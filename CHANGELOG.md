@@ -83,6 +83,7 @@
 - 对齐文档治理：以 [PRD §4](docs/PRD.md#4-功能需求fr) 登记 FR 和交付状态，为每条 FR 对应唯一[主规格](docs/specs/README.md)，串联[阶段路线](docs/PRD.md#7-分期路线)与验收证据，并增加[本地文档一致性核对](CONTRIBUTING.md#文档一致性手动检查)。登记不构成实施授权，本次不改变实现或发布状态。
 - 归档旧设计稿与代理提示，仍有效的契约保留在正式 SDD 文档，评审、交接和候选维护边界归入贡献指南，并补齐历史 ADR 导航；不改变实现、Schema、验证脚本、已接受决策或交付状态。
 - FR-35 候选门禁改用 [Gradle Kotlin 组合构建](docs/adr/README.md#adr-0006)，统一同次严格发布、制品核验和独立安装；清理启用的脚本入口，将 Schema 和决策登记迁至正式位置。插件 API、坐标和版本不变；本地离线复验通过，托管 CI 未运行。
+- FR-35 候选门禁完成本机干净环境冷启动实跑：在 committed 提交的 `git archive` 干净副本上按 `.github/workflows/candidate.yml` 四步序列验证预热、消费依赖预备、清单核对与五项发布守卫、离线候选生产与独立安装，候选仓产出 13 件版本化制品。此跑暴露并修复 junit-bom 校验缺口（见“修复”段）。环境为本机 Linux + GraalVM Java 17（非 CI 的 Temurin），真实 GitHub Actions 托管冷启动仍待首次运行，不作为发版证据。详见 [FR-35 规格](docs/specs/gradle-candidate-gate.md#5-验收标准)。
 
 - 按 [ADR-0007](docs/adr/README.md#adr-0007)区分宿主路径、URI 与协议字面校验，为四份[随包 Schema](docs/API.md#随包-schema-的离线路径断言)离线注册必需路径词汇，并按职责整理内部实现包。Gradle 模块、公共 DSL／任务、公开 Java 类型及 v1/v2 wire 契约不变；注册探针通过，本轮端到端验收尚未完成。
 
@@ -96,6 +97,7 @@
 
 ### 修复
 
+- 修复根 `gradle/verification-metadata.xml` 中 `org.junit:junit-bom:5.14.2` 漏登 `.module` 摘要（仅登 `.pom`）的依赖校验缺口。该依赖由 `kotlin-dsl` 预编译脚本 classpath 传递引入，仅干净机器首次构建才走此下载路径，本地缓存齐全时不触发；任何新机器或 CI 首次 strict 构建本必失败。已按 Maven Central 官方字节补登，由候选门禁本机冷启动实跑暴露并验证。
 - 为正式官方 HTTPS 传输增加单次同地址 I/O 重发及受控诊断，解决 Linux 实机前置构件传输失败；不放宽来源、TLS、预算或校验，不输出完整请求路径。
 - 修复 FR-34 正式服务端下载误用 16 MiB 默认 HTTP 上限的问题；与正式构建共用有界传输并在 Linux 上复验真实 Mojang 服务端归档，不绕过 EULA 守卫、不宣称实机运行通过。
 - 修复 FR-27 使用未替换依赖的真实 Gradle 消费项目时 tiny-remapper 外置依赖变体与 shaded 变体选择冲突；`fabricToolchain` 使用 Gradle 公共属性选择外置依赖变体，不改变版本、任务边界或锁协议。
