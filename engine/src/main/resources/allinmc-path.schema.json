@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:allinmc:loom:schema:path:v1",
+  "$vocabulary": {
+    "https://json-schema.org/draft/2020-12/vocab/core": true,
+    "https://json-schema.org/draft/2020-12/vocab/applicator": true,
+    "https://json-schema.org/draft/2020-12/vocab/unevaluated": true,
+    "https://json-schema.org/draft/2020-12/vocab/validation": true,
+    "https://json-schema.org/draft/2020-12/vocab/meta-data": true,
+    "https://json-schema.org/draft/2020-12/vocab/format-annotation": true,
+    "https://json-schema.org/draft/2020-12/vocab/content": true,
+    "urn:allinmc:loom:vocab:path:v1": true
+  },
+  "$dynamicAnchor": "meta",
+  "title": "AllinMC Loom 路径形状方言 v1",
+  "$ref": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "allinmcPath": {
+      "enum": ["artifactRelative", "artifactToken", "planId", "fixtureUri", "plannerPortable", "plannerUriComponent"]
+    }
+  }
+}
