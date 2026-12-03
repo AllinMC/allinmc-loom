@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AllinMC Loom formal Fabric mapping lock v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "minecraftVersion", "loaderVersion", "coordinate", "metaUri",
+    "archiveUri", "sidecarUri", "archiveLength", "archiveSha256", "archiveEntry", "mappingSha256",
+    "format", "sourceNamespace", "targetNamespace", "transformationPath"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 2 },
+    "minecraftVersion": { "const": "1.21.11" },
+    "loaderVersion": { "const": "0.20.1" },
+    "coordinate": { "const": "net.fabricmc:intermediary:1.21.11" },
+    "metaUri": { "const": "https://meta.fabricmc.net/v2/versions/intermediary/1.21.11" },
+    "archiveUri": {
+      "const": "https://maven.fabricmc.net/net/fabricmc/intermediary/1.21.11/intermediary-1.21.11-v2.jar"
+    },
+    "sidecarUri": {
+      "const": "https://maven.fabricmc.net/net/fabricmc/intermediary/1.21.11/intermediary-1.21.11-v2.jar.sha256"
+    },
+    "archiveLength": { "type": "integer", "minimum": 1, "maximum": 16777216 },
+    "archiveSha256": { "$ref": "#/$defs/sha256" },
+    "archiveEntry": { "const": "mappings/mappings.tiny" },
+    "mappingSha256": { "$ref": "#/$defs/sha256" },
+    "format": { "const": "tiny-v2" },
+    "sourceNamespace": { "const": "official" },
+    "targetNamespace": { "const": "intermediary" },
+    "transformationPath": { "const": ["official", "intermediary"] }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$" }
+  }
+}
