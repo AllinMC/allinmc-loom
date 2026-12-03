@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "snapshot": {
+    "minecraftVersion": "1.21.1",
+    "loaders": ["fabric"],
+    "targets": [],
+    "execution": {
+      "parallel": false,
+      "maxWorkers": 1,
+      "maxProcesses": 1,
+      "maxLegacyProcesses": 1,
+      "failFast": true
+    },
+    "mappings": {
+      "policy": "auto",
+      "options": {}
+    },
+    "sources": {
+      "roots": ["fixture-src"]
+    },
+    "cache": {
+      "enabled": false
+    }
+  },
+  "database": {
+    "schema": 1,
+    "snapshotId": "phase-6-invalid-fixture",
+    "parserVersion": "phase-6-fixture-parser",
+    "contentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "records": []
+  },
+  "targetInputs": [],
+  "javaAvailability": {
+    "hostJava": 21,
+    "compilerJavas": [21],
+    "runtimeJavas": [21],
+    "workerJavas": [21]
+  },
+  "policy": {
+    "allowedStatuses": ["unverified"],
+    "allowUnverified": true,
+    "requireBackend": false,
+    "requiredBackendCapabilities": []
+  },
+  "unknownField": true
+}

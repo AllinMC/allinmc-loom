@@ -1,0 +1,228 @@
+package cn.allinmc.loom.gradle.smokefixture
+
+import cn.allinmc.loom.engine.ArtifactPublicationRequest
+import cn.allinmc.loom.engine.FabricExecutionTransport
+import cn.allinmc.loom.engine.FabricMappingLock
+import cn.allinmc.loom.engine.FabricMappingLockCodec
+import cn.allinmc.loom.engine.FabricPackageContract
+import cn.allinmc.loom.engine.FabricPackageEntry
+import cn.allinmc.loom.engine.FabricPackageRequest
+import cn.allinmc.loom.engine.FabricPublicationRequest
+import cn.allinmc.loom.engine.FabricPublicationWorkflow
+import cn.allinmc.loom.engine.FabricSourcePreparation
+import cn.allinmc.loom.engine.FabricTransportResponse
+import cn.allinmc.loom.gradle.internal.fabric.FabricRunServerTask
+import cn.allinmc.loom.gradle.internal.service.InvocationWorkspaceService
+import groovy.json.JsonOutput
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.MessageDigest
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
+import org.gradle.api.DefaultTask
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.UntrackedTask
+
+// 不注册仓库，不调度正式下载节点。准备和运行各自使用独立、仅内存的响应白名单。
+final class SyntheticRepository implements FabricExecutionTransport {
+    static final String MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
+    static final String VERSION = 'https://piston-meta.mojang.com/synthetic-version.json'
+    static final String FABRIC = 'https://meta.fabricmc.net/v2/versions/loader/1.21.11/0.20.1'
+    static final String CLIENT = 'https://piston-data.mojang.com/synthetic-client.jar'
+    static final String SERVER = 'https://piston-data.mojang.com/synthetic-server.jar'
+    static final String MAVEN = 'https://maven.fabricmc.net/'
+    static final String LOADER = MAVEN + 'net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar'
+    static final String COMMON = MAVEN + 'fixture/synthetic/common/1/common-1.jar'
+    static final String SERVER_LIB = MAVEN + 'fixture/synthetic/server-only/1/server-only-1.jar'
+    static final String MAPPING = MAVEN + 'net/fabricmc/intermediary/1.21.11/intermediary-1.21.11-v2.jar'
+    static final String TARGET = 'fabric-1-21-11'
+    static final String MOD_ENTRY = 'synthetic/Probe.class'
+    static final byte[] TINY = 'tiny\t2\t0\tofficial\tintermediary\nc\ta/A\tb/B\n'.getBytes('UTF-8')
+    static final String COMPILER = 'compile:synthetic-fixture'
+    static final String REMAPPER = 'remap:synthetic-fixture'
+    static final String OVERLAY = 'overlay:synthetic-fixture'
+    static final String TOOLCHAIN = 'toolchain:synthetic-fixture'
+
+    private final Map<String, byte[]> allowlist
+
+    SyntheticRepository(Path fixture, String behavior, boolean preparation) {
+        byte[] inner = jar(['synthetic-inner.txt': utf8('synthetic inner')])
+        byte[] server = jar([
+                'META-INF/MANIFEST.MF': utf8('Manifest-Version: 1.0\r\nMain-Class: net.minecraft.bundler.Main\r\n\r\n'),
+                'net/minecraft/bundler/Main.class': Files.readAllBytes(fixture.resolve('net/minecraft/bundler/Main.class')),
+                'META-INF/versions.list': utf8(sha256(inner) + '\t1.21.11\t1.21.11/server-1.21.11.jar\n'),
+                'META-INF/versions/1.21.11/server-1.21.11.jar': inner,
+                'META-INF/libraries.list': new byte[0]])
+        byte[] client = jar(['synthetic-client.txt': utf8('该内容不可进入服务端类路径')])
+        byte[] common = jar(['synthetic-common.txt': utf8('synthetic common')])
+        byte[] serverLib = jar(['synthetic-server-only.txt': utf8('synthetic server only')])
+        byte[] loader = jar([
+                'synthetic/SyntheticLoader.class': Files.readAllBytes(fixture.resolve('synthetic/SyntheticLoader.class')),
+                'net/fabricmc/api/DedicatedServerModInitializer.class': Files.readAllBytes(
+                        fixture.resolve('net/fabricmc/api/DedicatedServerModInitializer.class')),
+                'synthetic-behavior.txt': utf8(behavior)])
+        byte[] version = json([id: '1.21.11', type: 'release', releaseTime: '2026-01-01T00:00:00Z',
+                javaVersion: [majorVersion: 21], libraries: [],
+                downloads: [client: mojang(CLIENT, client), server: mojang(SERVER, server)]])
+        byte[] profile = json([
+                loader: [version: '0.20.1', stable: true, maven: 'net.fabricmc:fabric-loader:0.20.1'],
+                intermediary: [version: '1.21.11', stable: true, maven: 'net.fabricmc:intermediary:1.21.11'],
+                launcherMeta: [mainClass: [client: 'synthetic.NeverLaunchClient', server: 'synthetic.SyntheticLoader'],
+                        libraries: [common: [fabricLibrary('fixture.synthetic:common:1', common)],
+                                server: [fabricLibrary('fixture.synthetic:server-only:1', serverLib)],
+                                client: [fabricLibrary('fixture.synthetic:never-download-client:1', client)],
+                                development: [fabricLibrary('fixture.synthetic:never-download-dev:1', client)]]]])
+        Map<String, byte[]> allowed = [(MANIFEST): json([versions: [[id: '1.21.11', type: 'release', url: VERSION,
+                sha1: digest('SHA-1', version)]]]), (VERSION): version, (FABRIC): profile,
+                (LOADER + '.sha256'): utf8(sha256(loader))]
+        if (preparation) {
+            byte[] mappings = mappingArchive()
+            allowed.putAll([(LOADER): loader, (CLIENT): client, (COMMON): common,
+                    (MAPPING): mappings, (MAPPING + '.sha256'): utf8(sha256(mappings))])
+        } else {
+            allowed.putAll([(SERVER): server, (SERVER_LIB): serverLib])
+        }
+        allowlist = Map.copyOf(allowed)
+    }
+
+    @Override
+    FabricTransportResponse execute(URI uri) {
+        execute(uri, Long.MAX_VALUE)
+    }
+
+    @Override
+    FabricTransportResponse execute(URI uri, long maxResponseBytes) {
+        byte[] bytes = allowlist.get(uri.toASCIIString())
+        if (bytes == null || bytes.length > maxResponseBytes) {
+            throw new AssertionError('不在合成传输白名单或超限：' + uri)
+        }
+        FabricTransportResponse.ok(bytes)
+    }
+
+    static byte[] jar(Map<String, byte[]> entries) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream()
+        JarOutputStream jar = new JarOutputStream(bytes)
+        jar.withCloseable { output ->
+            entries.each { name, content ->
+                JarEntry entry = new JarEntry(name)
+                entry.time = 0L
+                output.putNextEntry(entry)
+                output.write(content)
+                output.closeEntry()
+            }
+        }
+        bytes.toByteArray()
+    }
+
+    static byte[] mappingArchive() { jar(['mappings/mappings.tiny': TINY]) }
+    static String sha256(byte[] bytes) { digest('SHA-256', bytes) }
+    static String digest(String algorithm, byte[] bytes) {
+        HexFormat.of().formatHex(MessageDigest.getInstance(algorithm).digest(bytes))
+    }
+    static byte[] json(Map value) { utf8(JsonOutput.toJson(value)) }
+    static byte[] utf8(String value) { value.getBytes('UTF-8') }
+    static Map mojang(String url, byte[] bytes) { [url: url, sha1: digest('SHA-1', bytes), size: bytes.length] }
+    static Map fabricLibrary(String name, byte[] bytes) {
+        [name: name, url: MAVEN, sha1: digest('SHA-1', bytes), sha256: sha256(bytes), size: bytes.length]
+    }
+}
+
+@UntrackedTask(because = '每次调用生成新的合成准备和发布事实')
+abstract class PublishSyntheticMod extends DefaultTask {
+    @InputDirectory @PathSensitive(PathSensitivity.RELATIVE) abstract DirectoryProperty getFixtureDirectory()
+    @Input abstract Property<String> getBehavior()
+    @Input abstract Property<String> getInvocationId()
+    @OutputDirectory abstract DirectoryProperty getWorkspace()
+
+    @TaskAction
+    void prepareAndPublish() {
+        Path fixture = fixtureDirectory.get().asFile.toPath()
+        Path work = workspace.get().asFile.toPath()
+        Files.createDirectories(work)
+        Files.writeString(work.resolve('host-java.txt'), Runtime.version().feature().toString())
+        byte[] archive = SyntheticRepository.mappingArchive()
+        String mappingSha = SyntheticRepository.sha256(SyntheticRepository.TINY)
+        Path lock = work.resolve('mapping.lock')
+        FabricMappingLockCodec.write(lock, new FabricMappingLock(archive.length,
+                SyntheticRepository.sha256(archive), mappingSha))
+        String behavior = getBehavior().get()
+        def sources = new FabricSourcePreparation(new SyntheticRepository(fixture, behavior, true))
+                .prepare(lock, work.resolve('sources'))
+        String mappingIdentity = 'tiny-v2-sha256:' + mappingSha
+        byte[] metadata = SyntheticRepository.json([schemaVersion: 1, id: 'synthetic_probe', version: '1.0.0',
+                environment: 'server', entrypoints: [server: ['synthetic.Probe']]])
+        def pkg = new FabricPackageContract().packageJar(FabricPackageRequest.builder()
+                .entries([new FabricPackageEntry('fabric.mod.json', metadata), new FabricPackageEntry(
+                        SyntheticRepository.MOD_ENTRY, Files.readAllBytes(fixture.resolve(SyntheticRepository.MOD_ENTRY)))])
+                .manifest(['AllinMC-Target': SyntheticRepository.TARGET, 'AllinMC-Namespace': 'intermediary',
+                        'AllinMC-Minecraft-Version': '1.21.11', 'AllinMC-Fabric-Loader-Version': '0.20.1',
+                        'AllinMC-Prepared-Sources-Sha256': sources.identity()])
+                .compileIdentity(SyntheticRepository.COMPILER).remapIdentity(SyntheticRepository.REMAPPER)
+                .mappingIdentity(mappingIdentity).overlayIdentity(SyntheticRepository.OVERLAY)
+                .toolchainIdentity(SyntheticRepository.TOOLCHAIN).stagingRoot(work.resolve('stage'))
+                .outputRoot(work.resolve('candidates')).build())
+        Files.write(work.resolve('package.jar'), pkg.bytes())
+        def committed = new FabricPublicationWorkflow().publish(new FabricPublicationRequest(work.resolve('publication'),
+                invocationId.get(), SyntheticRepository.TARGET, pkg, SyntheticRepository.TARGET, '1' * 64, '2' * 64,
+                SyntheticRepository.COMPILER, SyntheticRepository.REMAPPER, mappingIdentity, SyntheticRepository.OVERLAY,
+                SyntheticRepository.TOOLCHAIN, 'synthetic:in-memory', ArtifactPublicationRequest.Mode.PRIVATE,
+                new ArtifactPublicationRequest.Limits(8 * 1024 * 1024, 64, 256)))
+        Files.write(work.resolve('publish.json'), SyntheticRepository.json([status: committed.status().name(),
+                artifactSha256: committed.artifact().sha256(), manifest: committed.finalManifest().toString()]))
+    }
+}
+
+@UntrackedTask(because = '使用生产任务动作对每次调用真实启动合成 Java 进程')
+abstract class RunSyntheticServer extends FabricRunServerTask {
+    @InputDirectory @PathSensitive(PathSensitivity.RELATIVE) abstract DirectoryProperty getFixtureDirectory()
+    @Input abstract Property<String> getBehavior()
+
+    @Override
+    protected FabricExecutionTransport createTransport() {
+        new SyntheticRepository(fixtureDirectory.get().asFile.toPath(), behavior.get(), false)
+    }
+}
+
+// 独立的本地构建逻辑 JAR；配置缓存重放时不依赖测试工具注入的脚本类加载器。
+final class SyntheticServerPlugin implements Plugin<Project> {
+    @Override
+    void apply(Project project) {
+        project.pluginManager.apply('cn.allinmc.loom')
+        def invocation = project.gradle.sharedServices.registerIfAbsent(
+                'allinmcLoomInvocationWorkspace', InvocationWorkspaceService) {}.map { service -> service.workspaceId }
+        def work = project.layout.buildDirectory.dir(invocation.map { id -> 'synthetic/' + id })
+        def fixture = project.layout.projectDirectory.dir('fixture')
+        def eula = project.layout.projectDirectory.file('user-eula.txt')
+        def behavior = project.providers.gradleProperty('syntheticBehavior').orElse('success')
+        def publish = project.tasks.register('publishSyntheticMod', PublishSyntheticMod) { task ->
+            task.fixtureDirectory.set(fixture)
+            task.workspace.set(work)
+            task.invocationId.set(invocation)
+            task.behavior.set(behavior)
+        }
+        project.tasks.register('runSyntheticServer', RunSyntheticServer) { task ->
+            task.dependsOn(publish)
+            task.fixtureDirectory.set(fixture)
+            task.behavior.set(behavior)
+            task.serverSmokeEnabled.set(true)
+            task.invocationId.set(invocation)
+            task.targetToken.set(SyntheticRepository.TARGET)
+            task.eulaFile.set(eula)
+            task.mappingLock.set(work.map { directory -> directory.file('mapping.lock') })
+            task.sourcesDirectory.set(work.map { directory -> directory.dir('sources') })
+            task.packageJar.set(work.map { directory -> directory.file('package.jar') })
+            task.publishResult.set(work.map { directory -> directory.file('publish.json') })
+            task.publicationRoot.set(work.map { directory -> directory.dir('publication') })
+            task.runDirectory.set(work.map { directory -> directory.dir('server-smoke') })
+        }
+    }
+}

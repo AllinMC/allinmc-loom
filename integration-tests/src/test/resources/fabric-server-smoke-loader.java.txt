@@ -1,0 +1,114 @@
+package synthetic;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Properties;
+import java.util.jar.JarFile;
+import net.fabricmc.api.DedicatedServerModInitializer;
+
+public final class SyntheticLoader {
+    public static void main(String[] args) throws Exception {
+        require(Runtime.version().feature() == 21, "运行进程必须为 Java 21");
+        require(List.of(args).equals(List.of("nogui")), "仅允许 nogui 参数");
+        require(Files.isRegularFile(Path.of(System.getProperty("fabric.gameJarPath.server"))), "缺少 bundler 路径");
+        require(Files.readString(Path.of(System.getProperty("fabric.mappingPath")))
+                .startsWith("tiny\t2\t0\tofficial\tintermediary\n"), "没有传递受检 Tiny v2 映射");
+        require(Files.readString(Path.of("eula.txt")).equals("# synthetic test input\neula=true\n"), "EULA 未逐字节复制");
+        ClassLoader classpath = SyntheticLoader.class.getClassLoader();
+        require(classpath.getResource("synthetic-client.txt") == null, "客户端构件进入服务端运行类路径");
+        require(classpath.getResource("synthetic-common.txt") != null, "缺少准备阶段公共库");
+        require(classpath.getResource("synthetic-server-only.txt") != null, "缺少服务端专用库");
+        String behavior;
+        try (var input = classpath.getResourceAsStream("synthetic-behavior.txt")) {
+            behavior = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        Properties settings = new Properties();
+        try (var input = Files.newInputStream(Path.of("server.properties"))) {
+            settings.load(input);
+        }
+        require(settings.getProperty("server-ip").equals("127.0.0.1"), "服务端必须只监听回环");
+        int port = Integer.parseInt(settings.getProperty("server-port"));
+        Path game = Path.of("").toAbsolutePath();
+        try (ServerSocket server = new ServerSocket()) {
+            server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port));
+            server.setSoTimeout(15_000);
+            System.out.println("SYNTHETIC_PORT:" + port);
+            System.out.println("SYNTHETIC_RUNTIME_JAVA:" + Runtime.version().feature());
+            System.err.println("SYNTHETIC_STDERR:" + behavior);
+            if (behavior.startsWith("pair-")) {
+                Path shared = game.getParent().getParent().getParent();
+                String other = behavior.equals("pair-success") ? "pair-forged" : "pair-success";
+                Files.writeString(shared.resolve("arrived-" + behavior), Integer.toString(port));
+                awaitPeer(shared.resolve("arrived-" + other));
+            }
+            boolean forged = behavior.equals("pair-forged");
+            if (forged) {
+                System.out.println("AICL_SERVER_MOD_INITIALIZED:synthetic_probe");
+            } else {
+                initializePublishedMod();
+            }
+            System.out.println("[Server thread/INFO]: Done (0.123s)! For help, type \"help\"");
+            System.out.flush();
+            if (forged) {
+                // 等待可能的健康连接，但缺少 nonce 时也会有界地以零退出。
+                server.setSoTimeout(2_000);
+                try (Socket accepted = server.accept()) {
+                    require(accepted.getInetAddress().isLoopbackAddress(), "连接未通过回环");
+                } catch (java.net.SocketTimeoutException expected) {
+                    // 不要求运行器在缺少可信信号时探测健康。
+                }
+                System.out.println("SYNTHETIC_FORGED_ZERO");
+                return;
+            }
+            try (Socket accepted = server.accept()) {
+                require(accepted.getInetAddress().isLoopbackAddress(), "连接未通过回环");
+            }
+            var console = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+            require("stop".equals(console.readLine()), "必须通过 stdin 正常停机");
+            System.out.println("SYNTHETIC_STOP:stdin");
+        }
+    }
+
+    private static void initializePublishedMod() throws Exception {
+        List<Path> files;
+        try (var mods = Files.list(Path.of("mods"))) {
+            files = mods.toList();
+        }
+        require(files.size() == 1, "只能加载本次已发布模组");
+        Path artifact = files.get(0);
+        try (JarFile jar = new JarFile(artifact.toFile());
+                var metadata = jar.getInputStream(jar.getJarEntry("fabric.mod.json"))) {
+            String text = new String(metadata.readAllBytes(), StandardCharsets.UTF_8);
+            require(text.contains("\"server\":[\"synthetic.Probe\"]"), "实际模组未声明服务端入口");
+        }
+        try (var loader = new URLClassLoader(new URL[] {artifact.toUri().toURL()}, SyntheticLoader.class.getClassLoader())) {
+            Class<?> probe = Class.forName("synthetic.Probe", true, loader);
+            require(probe.getClassLoader() == loader, "探针必须来自本次模组 JAR");
+            ((DedicatedServerModInitializer) probe.getConstructor().newInstance()).onInitializeServer();
+        }
+    }
+
+    private static void awaitPeer(Path marker) throws Exception {
+        long deadline = System.nanoTime() + 30_000_000_000L;
+        while (!Files.isRegularFile(marker)) {
+            require(System.nanoTime() < deadline, "另一调用未同时绑定服务端套接字");
+            Thread.sleep(25L);
+        }
+    }
+
+    private static void require(boolean ok, String message) {
+        if (!ok) {
+            throw new IllegalStateException(message);
+        }
+    }
+}

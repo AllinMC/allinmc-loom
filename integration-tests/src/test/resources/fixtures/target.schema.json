@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://allinmc.cn/schemas/loom-target.schema.json",
+  "title": "AllinMC Loom Target Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "minecraft", "loader", "toolchainProfile", "java", "status"],
+  "properties": {
+    "schema": {"type": "integer", "const": 1},
+    "id": {"type": "string", "minLength": 1},
+    "minecraft": {"type": "string", "minLength": 1},
+    "loader": {"enum": ["fabric", "forge", "neoforge"]},
+    "loaderVersion": {"type": ["string", "null"]},
+    "toolchainProfile": {"type": "string", "minLength": 1},
+    "java": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hostMin", "compiler", "runtime", "worker"],
+      "properties": {
+        "hostMin": {"type": "integer", "minimum": 17},
+        "compiler": {"type": ["integer", "null"], "minimum": 6},
+        "runtime": {"type": ["integer", "null"], "minimum": 6},
+        "worker": {"type": ["integer", "null"], "minimum": 8}
+      }
+    },
+    "mappingPolicy": {"type": "string"},
+    "backend": {"type": ["string", "null"]},
+    "status": {"enum": ["experimental", "preview", "stable", "deprecated", "unsupported", "unverified"]},
+    "evidence": {"type": "array", "items": {"type": "string"}},
+    "provenance": {"type": "array", "items": {"type": "object"}}
+  }
+}

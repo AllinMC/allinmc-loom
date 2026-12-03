@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 1,
+  "snapshot": {
+    "minecraftVersion": "1.21.1",
+    "loaders": ["fabric"],
+    "targets": [
+      {
+        "minecraftVersion": "1.20.1",
+        "loader": "fabric"
+      },
+      {
+        "minecraftVersion": "1.21.1",
+        "loader": "fabric"
+      }
+    ],
+    "execution": {
+      "parallel": true,
+      "maxWorkers": 2,
+      "maxProcesses": 2,
+      "maxLegacyProcesses": 1,
+      "failFast": true
+    },
+    "mappings": {
+      "policy": "auto",
+      "options": {}
+    },
+    "sources": {
+      "roots": ["fixture-src"]
+    },
+    "cache": {
+      "enabled": true
+    }
+  },
+  "database": {
+    "schema": 1,
+    "snapshotId": "phase-6-planner-fixture",
+    "parserVersion": "phase-6-fixture-parser",
+    "contentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "records": [
+      {
+        "schema": 1,
+        "id": "fixture-fabric-1.20.1",
+        "minecraft": "1.20.1",
+        "loader": "fabric",
+        "loaderVersion": "fixture-loader-1",
+        "toolchainProfile": "fixture-toolchain",
+        "java": {
+          "hostMin": 17,
+          "compiler": 17,
+          "runtime": 21,
+          "worker": 17
+        },
+        "mappingPolicy": "auto",
+        "backend": "fixture-backend",
+        "status": "unverified",
+        "evidence": ["phase-6-fixture"],
+        "provenance": [
+          {
+            "sourceName": "fixture-source",
+            "sourceUri": "fixture://version-database/fixture-source",
+            "upstreamRevision": "fixture-revision",
+            "contentSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "parserVersion": "phase-6-fixture-parser",
+            "schemaVersion": 1,
+            "evidence": ["phase-6-fixture"]
+          }
+        ]
+      },
+      {
+        "schema": 1,
+        "id": "fixture-fabric-1.21.1",
+        "minecraft": "1.21.1",
+        "loader": "fabric",
+        "loaderVersion": "fixture-loader-1",
+        "toolchainProfile": "fixture-toolchain",
+        "java": {
+          "hostMin": 17,
+          "compiler": 17,
+          "runtime": 21,
+          "worker": 17
+        },
+        "mappingPolicy": "auto",
+        "backend": "fixture-backend",
+        "status": "unverified",
+        "evidence": ["phase-6-fixture"],
+        "provenance": []
+      }
+    ]
+  },
+  "targetInputs": [
+    {
+      "recordId": "fixture-fabric-1.20.1",
+      "mapping": {
+        "resolverVersion": "fixture-mapping-resolver",
+        "selectionMode": "AUTO",
+        "scorePolicyId": "declared-priority-v1",
+        "selectedScore": 1,
+        "selection": {
+          "providerId": "fixture-mappings",
+          "mappingVersion": "1",
+          "sourceNamespace": "official",
+          "targetNamespace": "named",
+          "contentSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "capabilities": ["tiny"],
+        "transformationPath": [
+          {
+            "stepId": "fixture-mapping-step",
+            "fromNamespace": "official",
+            "toNamespace": "named",
+            "toolId": "fixture-remapper",
+            "toolVersion": "1"
+          }
+        ]
+      },
+      "overlay": {
+        "resolverVersion": "fixture-overlay-resolver",
+        "targetId": "fabric-1.20.1",
+        "minecraftVersion": "1.20.1",
+        "versionFamily": "1.20",
+        "loader": "fabric",
+        "layerOrder": ["target", "loader", "version-family", "shared"],
+        "selected": [
+          {
+            "logicalPath": "src/main/java/example/Main.java",
+            "layer": "shared",
+            "rootIdentity": "fixture-src",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "fileType": "java",
+            "fqcn": null
+          }
+        ],
+        "shadowed": [],
+        "resourceStrategies": {},
+        "contentSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "backend": {
+        "backendId": "fixture-backend",
+        "profileVersion": "fixture-v1",
+        "capabilities": ["compile"],
+        "plannedNodeTypes": [
+          "RESOLVE_MINECRAFT_ARTIFACTS",
+          "RESOLVE_LOADER_ARTIFACTS",
+          "PREPARE_DEVELOPMENT_CLASSPATH",
+          "COMPILE",
+          "PROCESS_RESOURCES",
+          "PROCESS_MIXINS",
+          "PACKAGE",
+          "VERIFY"
+        ],
+        "remapRequired": false
+      }
+    },
+    {
+      "recordId": "fixture-fabric-1.21.1",
+      "mapping": {
+        "resolverVersion": "fixture-mapping-resolver",
+        "selectionMode": "AUTO",
+        "scorePolicyId": "declared-priority-v1",
+        "selectedScore": 1,
+        "selection": {
+          "providerId": "fixture-mappings",
+          "mappingVersion": "1",
+          "sourceNamespace": "official",
+          "targetNamespace": "named",
+          "contentSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "capabilities": ["tiny"],
+        "transformationPath": [
+          {
+            "stepId": "fixture-mapping-step",
+            "fromNamespace": "official",
+            "toNamespace": "named",
+            "toolId": "fixture-remapper",
+            "toolVersion": "1"
+          }
+        ]
+      },
+      "overlay": {
+        "resolverVersion": "fixture-overlay-resolver",
+        "targetId": "fabric-1.21.1",
+        "minecraftVersion": "1.21.1",
+        "versionFamily": "1.21",
+        "loader": "fabric",
+        "layerOrder": ["target", "loader", "version-family", "shared"],
+        "selected": [],
+        "shadowed": [],
+        "resourceStrategies": {},
+        "contentSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "backend": {
+        "backendId": "fixture-backend",
+        "profileVersion": "fixture-v1",
+        "capabilities": ["compile"],
+        "plannedNodeTypes": [
+          "RESOLVE_MINECRAFT_ARTIFACTS",
+          "RESOLVE_LOADER_ARTIFACTS",
+          "PREPARE_DEVELOPMENT_CLASSPATH",
+          "COMPILE",
+          "PROCESS_RESOURCES",
+          "PROCESS_MIXINS",
+          "PACKAGE",
+          "VERIFY"
+        ],
+        "remapRequired": false
+      }
+    }
+  ],
+  "javaAvailability": {
+    "hostJava": 21,
+    "compilerJavas": [17, 21],
+    "runtimeJavas": [21],
+    "workerJavas": [17, 21]
+  },
+  "policy": {
+    "allowedStatuses": ["unverified"],
+    "allowUnverified": true,
+    "requireBackend": true,
+    "requiredBackendCapabilities": ["compile"]
+  }
+}

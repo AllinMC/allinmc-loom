@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "targets": [
+    {
+      "recordId": "test-unverified-fabric",
+      "sourceNamespace": "official",
+      "targetNamespace": "named",
+      "allowedProviderIds": ["test-fixture"],
+      "requiredCapabilities": ["tiny"],
+      "candidates": [
+        {
+          "selection": {
+            "providerId": "test-fixture",
+            "mappingVersion": "1.0",
+            "sourceNamespace": "official",
+            "targetNamespace": "named",
+            "contentSha256": "74582379d74948c556503b6ab749a4c04bad25bc73ac7c7cedc02683c0aa59a4"
+          },
+          "sourceUri": "fixture://test-fixture/mapping-a",
+          "provenance": {
+            "sourceName": "mapping-a",
+            "sourceUri": "fixture://test-fixture/mapping-a",
+            "upstreamRevision": "fixture-revision-a",
+            "contentSha256": "74582379d74948c556503b6ab749a4c04bad25bc73ac7c7cedc02683c0aa59a4",
+            "parserVersion": "fixture-v1",
+            "schemaVersion": 1,
+            "evidence": ["test-fixture"]
+          },
+          "capabilities": ["tiny"],
+          "transformationPath": [
+            {
+              "stepId": "fixture-step",
+              "fromNamespace": "official",
+              "toNamespace": "named",
+              "toolId": "fixture",
+              "toolVersion": "1"
+            }
+          ],
+          "declaredPriority": 10,
+          "contentBase64": "bWFwcGluZy1h"
+        },
+        {
+          "selection": {
+            "providerId": "test-fixture",
+            "mappingVersion": "2.0",
+            "sourceNamespace": "official",
+            "targetNamespace": "named",
+            "contentSha256": "468036e6b2e9abfbbf714c045cca498c7832aa8bd85d58bf8dab21b8c4f9f1c4"
+          },
+          "sourceUri": "fixture://test-fixture/mapping-upgrade",
+          "provenance": {
+            "sourceName": "mapping-upgrade",
+            "sourceUri": "fixture://test-fixture/mapping-upgrade",
+            "upstreamRevision": "fixture-revision-upgrade",
+            "contentSha256": "468036e6b2e9abfbbf714c045cca498c7832aa8bd85d58bf8dab21b8c4f9f1c4",
+            "parserVersion": "fixture-v1",
+            "schemaVersion": 1,
+            "evidence": ["test-fixture"]
+          },
+          "capabilities": ["tiny"],
+          "transformationPath": [
+            {
+              "stepId": "fixture-step",
+              "fromNamespace": "official",
+              "toNamespace": "named",
+              "toolId": "fixture",
+              "toolVersion": "1"
+            }
+          ],
+          "declaredPriority": 99,
+          "contentBase64": "bWFwcGluZy11cGdyYWRl"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "snapshotId": "phase-4-lock-test-fixture",
+  "generatedAt": "2026-11-18T00:00:00Z",
+  "parserVersion": "phase-4-lock-test-parser",
+  "contentSha256": "3dbb40439e3a72895d5624bd040bc3c3f79161c7fe3889e53263e5001b26dd6a",
+  "records": [
+    {
+      "schema": 1,
+      "id": "test-unverified-fabric",
+      "minecraft": "test-minecraft",
+      "loader": "fabric",
+      "loaderVersion": null,
+      "toolchainProfile": "test-fixture",
+      "java": {
+        "hostMin": 17,
+        "compiler": null,
+        "runtime": null,
+        "worker": null
+      },
+      "mappingPolicy": "auto",
+      "backend": null,
+      "status": "unverified",
+      "evidence": [
+        "test-fixture"
+      ],
+      "provenance": [
+        {
+          "sourceName": "test-fixture",
+          "sourceUri": "urn:allinmc:test-fixture",
+          "generatedAt": "2026-11-18T00:00:00Z",
+          "upstreamRevision": "fixture-revision",
+          "contentSha256": "576dd8416de5619ea001d9662291d62444d1292a38e96956bc4651c01f14bca1",
+          "parserVersion": "phase-4-lock-test-parser",
+          "schemaVersion": 1,
+          "evidence": [
+            "test-fixture"
+          ]
+        }
+      ]
+    },
+    {
+      "schema": 1,
+      "id": "test-unverified-forge",
+      "minecraft": "test-minecraft",
+      "loader": "forge",
+      "loaderVersion": null,
+      "toolchainProfile": "test-fixture",
+      "java": {
+        "hostMin": 17,
+        "compiler": null,
+        "runtime": null,
+        "worker": null
+      },
+      "mappingPolicy": "auto",
+      "backend": null,
+      "status": "unverified",
+      "evidence": [
+        "test-fixture"
+      ],
+      "provenance": [
+        {
+          "sourceName": "test-fixture",
+          "sourceUri": "urn:allinmc:test-fixture",
+          "generatedAt": "2026-11-18T00:00:00Z",
+          "upstreamRevision": "fixture-revision",
+          "contentSha256": "576dd8416de5619ea001d9662291d62444d1292a38e96956bc4651c01f14bca1",
+          "parserVersion": "phase-4-lock-test-parser",
+          "schemaVersion": 1,
+          "evidence": [
+            "test-fixture"
+          ]
+        }
+      ]
+    }
+  ]
+}
