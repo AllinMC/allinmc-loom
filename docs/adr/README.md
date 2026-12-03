@@ -13,6 +13,7 @@
 | 0005 | [按项目显式发布可重放的映射锁](0005-explicit-project-mapping-lock.md) | 已接受 |
 | 0006 | [候选门禁由 Gradle Kotlin 组合构建管理](#adr-0006) | 已接受 |
 | 0007 | [路径使用类型化 API，随包路径断言离线注册](#adr-0007) | 已接受 |
+| 0008 | [engine 公开门面的实现逻辑下沉 internal](0008-engine-logic-internalization.md) | 提议中 |
 
 两份后续叙事 ADR 的正文依赖实现文件，随所引用的实现原样入库。文档基线保留编号和状态，不把索引说明当成新的裁决。
 

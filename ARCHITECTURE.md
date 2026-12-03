@@ -26,7 +26,7 @@ AllinMC Loom 是独立的 Gradle 插件与构建基础设施，不是现有 Loom
 
 根 Gradle 设置 `settings.gradle.kts` 通过 `pluginManagement.includeBuild("build-logic")` 加载构建专用的 Kotlin 组合构建 `build-logic/`。约定插件用 Kotlin DSL 接线，类型化任务承载候选门禁；它独立于现有四个子项目，Kotlin 构建工具和核验依赖不进入候选产品 JAR 或 POM。普通构建不启用候选写仓。取舍见 [ADR-0006](docs/adr/README.md#adr-0006)。
 
-模块内部按职责分包：`engine.internal` 内区分数据库、规划、fixture、源覆盖、映射、制品和 Fabric 运行实现，路径语法、诊断、摘要及 Schema 校验各有独立边界；`gradle.internal.fabric`、`gradle.internal.fixture` 放内部注册和执行辅助；`buildlogic.gate.artifact` 与 `buildlogic.gate.consumer` 分开制品核验和独立消费。Gradle 模块、依赖方向、公开类型 FQCN、公共 DSL／任务、托管类型和跨模块契约保持不变；`api-model` 的现有公开值类型不随实现迁包。
+模块内部按职责分包：`engine.internal` 内区分数据库、规划、fixture、源覆盖、映射、制品和 Fabric 运行实现，路径语法、诊断、摘要及 Schema 校验各有独立边界；`gradle.internal` 放插件实现细节——`gradle.internal.fabric` 收 Fabric 流水线 Task 与 Worker，`gradle.internal.fixture` 收 fixture 编排，`gradle.internal.loom` 收通用生命周期任务，`gradle.internal.service` 收 BuildService，插件根包仅保留 `AllinMcLoomPlugin`、`LoomExtension` 与 DSL 托管类型；`buildlogic.gate.artifact` 与 `buildlogic.gate.consumer` 分开制品核验和独立消费。Gradle 模块、依赖方向、公开类型 FQCN、公共 DSL／任务、托管类型和跨模块契约保持不变；`api-model` 的现有公开值类型不随实现迁包。`engine` 根包 38 个公开契约/门面的实现逻辑下沉 `engine.internal` 是进行中的独立切片，见 [ADR-0008](docs/adr/README.md#adr-0008)；下沉完成前 `engine` 根包仍承载部分实现与 package-private 协作类。
 
 ## 3. 数据模型
 
