@@ -22,3 +22,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "allinmc-loom"
+
+include("api-model")
