@@ -1,0 +1,102 @@
+{
+  "$schema": "urn:allinmc:loom:schema:path:v1",
+  "$id": "https://allinmc.cn/schemas/mapping-lock.schema.json",
+  "title": "AllinMC Loom Mapping Lock",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "database", "targets", "lockSha256"],
+  "properties": {
+    "schemaVersion": {"type": "integer", "const": 1},
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "snapshotId", "contentSha256"],
+      "properties": {
+        "schema": {"type": "integer", "const": 1},
+        "snapshotId": {"type": "string", "minLength": 1},
+        "contentSha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/target"}
+    },
+    "lockSha256": {"$ref": "#/$defs/sha256"}
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "sourceUri": {
+      "type": "string",
+      "allinmcPath": "fixtureUri"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recordId", "minecraftVersion", "loader", "loaderVersion", "backend", "toolchainProfile", "status", "mapping"],
+      "properties": {
+        "recordId": {"$ref": "#/$defs/text"},
+        "minecraftVersion": {"$ref": "#/$defs/text"},
+        "loader": {"enum": ["fabric", "forge", "neoforge"]},
+        "loaderVersion": {"type": ["string", "null"], "minLength": 1},
+        "backend": {"type": ["string", "null"], "minLength": 1},
+        "toolchainProfile": {"$ref": "#/$defs/text"},
+        "status": {"enum": ["experimental", "preview", "stable", "deprecated", "unsupported", "unverified"]},
+        "mapping": {"$ref": "#/$defs/mapping"}
+      }
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["providerId", "mappingVersion", "sourceNamespace", "targetNamespace", "contentSha256", "sourceUri", "provenance", "capabilities", "transformationPath"],
+      "properties": {
+        "providerId": {"$ref": "#/$defs/text"},
+        "mappingVersion": {"$ref": "#/$defs/text"},
+        "sourceNamespace": {"$ref": "#/$defs/namespace"},
+        "targetNamespace": {"$ref": "#/$defs/namespace"},
+        "contentSha256": {"$ref": "#/$defs/sha256"},
+        "sourceUri": {"$ref": "#/$defs/sourceUri"},
+        "provenance": {"$ref": "#/$defs/proof"},
+        "capabilities": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+        "transformationPath": {"type": "array", "items": {"$ref": "#/$defs/transformationStep"}}
+      }
+    },
+    "proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceName", "sourceUri", "upstreamRevision", "contentSha256", "parserVersion", "schemaVersion", "evidence"],
+      "properties": {
+        "sourceName": {"$ref": "#/$defs/text"},
+        "sourceUri": {"$ref": "#/$defs/sourceUri"},
+        "upstreamRevision": {"$ref": "#/$defs/text"},
+        "contentSha256": {"$ref": "#/$defs/sha256"},
+        "parserVersion": {"$ref": "#/$defs/text"},
+        "schemaVersion": {"type": "integer", "minimum": 1},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/text"}}
+      }
+    },
+    "transformationStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stepId", "fromNamespace", "toNamespace", "toolId", "toolVersion"],
+      "properties": {
+        "stepId": {"$ref": "#/$defs/text"},
+        "fromNamespace": {"$ref": "#/$defs/namespace"},
+        "toNamespace": {"$ref": "#/$defs/namespace"},
+        "toolId": {"$ref": "#/$defs/text"},
+        "toolVersion": {"$ref": "#/$defs/text"}
+      }
+    }
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "$schema": "urn:allinmc:loom:schema:path:v1",
+  "$id": "https://allinmc.cn/schemas/build-plan.schema.json",
+  "title": "AllinMC Loom 构建计划 v1",
+  "description": "只校验计划的 JSON 形状；不验证规范字节、内容摘要、节点引用或拓扑顺序。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["content", "planId", "planSha256"],
+  "properties": {
+    "content": {"$ref": "#/$defs/content"},
+    "planId": {"$ref": "#/$defs/planId"},
+    "planSha256": {"$ref": "#/$defs/sha256"}
+  },
+  "$defs": {
+    "planId": {
+      "type": "string",
+      "maxLength": 128,
+      "allinmcPath": "planId"
+    },
+    "sha256": {"type": "string", "maxLength": 64, "pattern": "^[0-9a-f]{64}"},
+    "nodeId": {"type": "string", "maxLength": 67, "pattern": "^v1:[0-9a-f]{64}"},
+    "text": {"type": "string", "minLength": 1},
+    "nullableText": {"type": ["string", "null"], "minLength": 1},
+    "positiveInt": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+    "loaderId": {"enum": ["fabric", "forge", "neoforge"]},
+    "status": {"enum": ["experimental", "preview", "stable", "deprecated", "unsupported", "unverified"]},
+    "selectionMode": {"enum": ["LOCKED", "AUTO"]},
+    "nodeType": {
+      "enum": [
+        "RESOLVE_DATABASE", "RESOLVE_MAPPING", "RESOLVE_SOURCE_OVERLAY", "RESOLVE_MINECRAFT_ARTIFACTS",
+        "RESOLVE_LOADER_ARTIFACTS", "PREPARE_DEVELOPMENT_CLASSPATH", "COMPILE", "PROCESS_RESOURCES",
+        "PROCESS_MIXINS", "REMAP", "PACKAGE", "VERIFY"
+      ]
+    },
+    "diagnosticCode": {
+      "enum": [
+        "AICL-TARGET-UNAVAILABLE", "AICL-TARGET-STATUS-NOT-ALLOWED", "AICL-TARGET-UNVERIFIED",
+        "AICL-LOADER-NO-RELEASE", "AICL-JAVA-TOOLCHAIN-MISSING", "AICL-MAPPING-NO-PATH",
+        "AICL-OVERLAY-MISSING", "AICL-BACKEND-CAPABILITY-MISSING", "AICL-TARGET-INPUT-DUPLICATE",
+        "AICL-PLAN-NODE-DUPLICATE", "AICL-PLAN-EDGE-UNKNOWN", "AICL-PLAN-IDENTITY-MISMATCH",
+        "AICL-PLAN-CROSS-TARGET-DEPENDENCY", "AICL-PLAN-PREREQUISITE-MISSING", "AICL-PLAN-SELF-CYCLE",
+        "AICL-PLAN-CYCLE"
+      ]
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion", "database", "requestedTargets", "resolvedTargets", "skippedTargets", "excludedTargets",
+        "nodes", "edges", "topologicalOrder", "diagnostics"
+      ],
+      "properties": {
+        "schemaVersion": {"type": "integer", "const": 1},
+        "database": {"$ref": "#/$defs/database"},
+        "requestedTargets": {"type": "array", "items": {"$ref": "#/$defs/requestedTarget"}},
+        "resolvedTargets": {"type": "array", "items": {"$ref": "#/$defs/resolvedTarget"}},
+        "skippedTargets": {"type": "array", "items": {"$ref": "#/$defs/skippedTarget"}},
+        "excludedTargets": {"type": "array", "items": {"$ref": "#/$defs/excludedTarget"}},
+        "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+        "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}},
+        "topologicalOrder": {"type": "array", "items": {"$ref": "#/$defs/nodeId"}},
+        "diagnostics": {"$ref": "#/$defs/diagnostics"}
+      }
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "snapshotId", "contentSha256"],
+      "properties": {
+        "schema": {"$ref": "#/$defs/positiveInt"},
+        "snapshotId": {"$ref": "#/$defs/text"},
+        "contentSha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "requestedTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minecraftVersion", "loaderId"],
+      "properties": {
+        "minecraftVersion": {"$ref": "#/$defs/text"},
+        "loaderId": {"$ref": "#/$defs/loaderId"}
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recordId", "minecraftVersion", "loaderId", "loaderVersion", "backendId", "backendProfileVersion", "mappingIdentity"],
+      "properties": {
+        "recordId": {"$ref": "#/$defs/text"},
+        "minecraftVersion": {"$ref": "#/$defs/text"},
+        "loaderId": {"$ref": "#/$defs/loaderId"},
+        "loaderVersion": {"$ref": "#/$defs/text"},
+        "backendId": {"$ref": "#/$defs/nullableText"},
+        "backendProfileVersion": {"$ref": "#/$defs/nullableText"},
+        "mappingIdentity": {"$ref": "#/$defs/mappingIdentity"}
+      },
+      "if": {"properties": {"backendId": {"type": "null"}}},
+      "then": {"properties": {"backendProfileVersion": {"type": "null"}}},
+      "else": {"properties": {"backendProfileVersion": {"type": "string"}}}
+    },
+    "mappingIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["providerId", "mappingVersion", "sourceNamespace", "targetNamespace", "contentSha256"],
+      "properties": {
+        "providerId": {"$ref": "#/$defs/text"},
+        "mappingVersion": {"$ref": "#/$defs/text"},
+        "sourceNamespace": {"$ref": "#/$defs/text"},
+        "targetNamespace": {"$ref": "#/$defs/text"},
+        "contentSha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "resolvedTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "status", "toolchainProfile", "backend", "java", "mapping", "overlaySha256"],
+      "properties": {
+        "target": {"$ref": "#/$defs/target"},
+        "status": {"$ref": "#/$defs/status"},
+        "toolchainProfile": {"$ref": "#/$defs/text"},
+        "backend": {"$ref": "#/$defs/backend"},
+        "java": {"$ref": "#/$defs/javaRoles"},
+        "mapping": {"$ref": "#/$defs/mapping"},
+        "overlaySha256": {"$ref": "#/$defs/sha256"}
+      },
+      "if": {"properties": {"backend": {"type": "null"}}},
+      "then": {"properties": {"target": {"properties": {"backendId": {"type": "null"}}}}},
+      "else": {"properties": {"target": {"properties": {"backendId": {"type": "string"}}}}}
+    },
+    "backend": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["backendId", "profileVersion", "remapRequired"],
+      "properties": {
+        "backendId": {"$ref": "#/$defs/text"},
+        "profileVersion": {"$ref": "#/$defs/text"},
+        "remapRequired": {"type": "boolean"}
+      }
+    },
+    "javaRoles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "compiler", "worker", "runtime"],
+      "properties": {
+        "host": {"$ref": "#/$defs/hostJava"},
+        "compiler": {"$ref": "#/$defs/candidateJava"},
+        "worker": {"$ref": "#/$defs/candidateJava"},
+        "runtime": {"$ref": "#/$defs/candidateJava"}
+      }
+    },
+    "hostJava": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "available"],
+      "properties": {
+        "required": {"$ref": "#/$defs/positiveInt"},
+        "available": {"$ref": "#/$defs/positiveInt"}
+      }
+    },
+    "candidateJava": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "available"],
+      "properties": {
+        "required": {"anyOf": [{"$ref": "#/$defs/positiveInt"}, {"type": "null"}]},
+        "available": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/positiveInt"}}
+      }
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resolverVersion", "selectionMode", "scorePolicyId", "selectedScore", "decisionSha256"],
+      "properties": {
+        "resolverVersion": {"$ref": "#/$defs/text"},
+        "selectionMode": {"$ref": "#/$defs/selectionMode"},
+        "scorePolicyId": {"$ref": "#/$defs/text"},
+        "selectedScore": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647},
+        "decisionSha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "diagnostics": {"type": "array", "items": {"$ref": "#/$defs/diagnostic"}},
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "targetId", "fieldPath", "message"],
+      "properties": {
+        "code": {"$ref": "#/$defs/diagnosticCode"},
+        "targetId": {"$ref": "#/$defs/text"},
+        "fieldPath": {"$ref": "#/$defs/text"},
+        "message": {"$ref": "#/$defs/text"}
+      }
+    },
+    "skippedTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetId", "recordId", "diagnostics"],
+      "properties": {
+        "targetId": {"$ref": "#/$defs/text"},
+        "recordId": {"$ref": "#/$defs/nullableText"},
+        "diagnostics": {"$ref": "#/$defs/diagnostics", "minItems": 1}
+      }
+    },
+    "excludedTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "diagnostics"],
+      "properties": {
+        "target": {"$ref": "#/$defs/target"},
+        "diagnostics": {"$ref": "#/$defs/diagnostics", "minItems": 1}
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "target", "type"],
+      "properties": {
+        "id": {"$ref": "#/$defs/nodeId"},
+        "target": {"$ref": "#/$defs/target"},
+        "type": {"$ref": "#/$defs/nodeType"}
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "reason"],
+      "properties": {
+        "from": {"$ref": "#/$defs/nodeId"},
+        "to": {"$ref": "#/$defs/nodeId"},
+        "reason": {"$ref": "#/$defs/text"}
+      }
+    }
+  }
+}
