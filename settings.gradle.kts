@@ -25,3 +25,4 @@ rootProject.name = "allinmc-loom"
 
 include("api-model")
 include("engine")
+include("gradle-plugin")
