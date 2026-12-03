@@ -1,0 +1,385 @@
+{
+  "$schema": "urn:allinmc:loom:schema:path:v1",
+  "$id": "https://allinmc.cn/schemas/planner-input.schema.json",
+  "title": "AllinMC Loom Planner 输入 v1",
+  "description": "只校验可重放 Planner fixture 的 JSON 形状；不验证 Planner 引用、内容摘要关系或计划图摘要。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "snapshot", "database", "targetInputs", "javaAvailability", "policy"],
+  "properties": {
+    "schemaVersion": {"type": "integer", "const": 1},
+    "snapshot": {"$ref": "#/$defs/snapshot"},
+    "database": {"$ref": "#/$defs/database"},
+    "targetInputs": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/targetInput"}
+    },
+    "javaAvailability": {"$ref": "#/$defs/javaAvailability"},
+    "policy": {"$ref": "#/$defs/policy"}
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![\\s\\S]*[\\r\\n])[\\s\\S]+$"
+    },
+    "stableId": {
+      "$ref": "#/$defs/stableIdRules",
+      "pattern": "^[A-Za-z0-9._~-]+$"
+    },
+    "uriComponentId": {
+      "$ref": "#/$defs/stableIdRules",
+      "allinmcPath": "plannerUriComponent"
+    },
+    "stableIdRules": {
+      "allOf": [
+        {"$ref": "#/$defs/text"},
+        {"not": {"const": "."}},
+        {"not": {"const": ".."}},
+        {"not": {"pattern": "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}"}}
+      ]
+    },
+    "nonNegativeInt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "nullableText": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "pattern": "^(?![\\s\\S]*[\\r\\n])[\\s\\S]+$"
+    },
+    "portablePath": {
+      "$ref": "#/$defs/text",
+      "allinmcPath": "plannerPortable"
+    },
+    "namespace": {
+      "allOf": [
+        {"$ref": "#/$defs/text"},
+        {"pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"}
+      ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^(?![\\s\\S]*[\\r\\n])[0-9a-f]{64}$"
+    },
+    "positiveInt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "int": {
+      "type": "integer",
+      "minimum": -2147483648,
+      "maximum": 2147483647
+    },
+    "loaderId": {
+      "enum": ["fabric", "forge", "neoforge"]
+    },
+    "status": {
+      "enum": ["experimental", "preview", "stable", "deprecated", "unsupported", "unverified"]
+    },
+    "selectionMode": {
+      "enum": ["LOCKED", "AUTO"]
+    },
+    "sourceLayer": {
+      "enum": ["target", "loader", "version-family", "shared"]
+    },
+    "resourceStrategy": {
+      "enum": ["SELECT_HIGHEST", "ERROR_ON_METADATA_COLLISION"]
+    },
+    "stringList": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/text"}
+    },
+    "javaSet": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/positiveInt"}
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minecraftVersion", "loaders", "targets", "execution", "mappings", "sources", "cache"],
+      "properties": {
+        "minecraftVersion": {"$ref": "#/$defs/text"},
+        "loaders": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/loaderId"}
+        },
+        "targets": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/snapshotTarget"}
+        },
+        "execution": {"$ref": "#/$defs/execution"},
+        "mappings": {"$ref": "#/$defs/mappingModel"},
+        "sources": {"$ref": "#/$defs/sourceModel"},
+        "cache": {"$ref": "#/$defs/cacheModel"}
+      }
+    },
+    "snapshotTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minecraftVersion", "loader"],
+      "properties": {
+        "minecraftVersion": {"$ref": "#/$defs/text"},
+        "loader": {"$ref": "#/$defs/loaderId"}
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parallel", "maxWorkers", "maxProcesses", "maxLegacyProcesses", "failFast"],
+      "properties": {
+        "parallel": {"type": "boolean"},
+        "maxWorkers": {"$ref": "#/$defs/positiveInt"},
+        "maxProcesses": {"$ref": "#/$defs/positiveInt"},
+        "maxLegacyProcesses": {"$ref": "#/$defs/positiveInt"},
+        "failFast": {"type": "boolean"}
+      }
+    },
+    "mappingModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy", "options"],
+      "properties": {
+        "policy": {"$ref": "#/$defs/text"},
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^(?![\\s\\S]*[\\r\\n])[\\s\\S]+$": {"$ref": "#/$defs/text"}
+          }
+        }
+      }
+    },
+    "sourceModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roots"],
+      "properties": {
+        "roots": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/portablePath"}
+        }
+      }
+    },
+    "cacheModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": {"type": "boolean"}
+      }
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "snapshotId", "parserVersion", "contentSha256", "records"],
+      "properties": {
+        "schema": {"type": "integer", "const": 1},
+        "snapshotId": {"$ref": "#/$defs/stableId"},
+        "parserVersion": {"$ref": "#/$defs/text"},
+        "contentSha256": {"$ref": "#/$defs/sha256"},
+        "records": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/databaseRecord"}
+        }
+      }
+    },
+    "databaseRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema", "id", "minecraft", "loader", "loaderVersion", "toolchainProfile", "java",
+        "mappingPolicy", "backend", "status", "evidence", "provenance"
+      ],
+      "properties": {
+        "schema": {"type": "integer", "const": 1},
+        "id": {"$ref": "#/$defs/stableId"},
+        "minecraft": {"$ref": "#/$defs/text"},
+        "loader": {"$ref": "#/$defs/loaderId"},
+        "loaderVersion": {"$ref": "#/$defs/nullableText"},
+        "toolchainProfile": {"$ref": "#/$defs/text"},
+        "java": {"$ref": "#/$defs/javaRequirements"},
+        "mappingPolicy": {"$ref": "#/$defs/nullableText"},
+        "backend": {"$ref": "#/$defs/nullableText"},
+        "status": {"const": "unverified"},
+        "evidence": {"$ref": "#/$defs/stringList"},
+        "provenance": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/provenance"}
+        }
+      }
+    },
+    "javaRequirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hostMin", "compiler", "runtime", "worker"],
+      "properties": {
+        "hostMin": {"$ref": "#/$defs/positiveInt"},
+        "compiler": {"type": ["integer", "null"], "minimum": 1, "maximum": 2147483647},
+        "runtime": {"type": ["integer", "null"], "minimum": 1, "maximum": 2147483647},
+        "worker": {"type": ["integer", "null"], "minimum": 1, "maximum": 2147483647}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceName", "sourceUri", "upstreamRevision", "contentSha256", "parserVersion", "schemaVersion", "evidence"],
+      "properties": {
+        "sourceName": {"$ref": "#/$defs/text"},
+        "sourceUri": {"$ref": "#/$defs/portablePath"},
+        "upstreamRevision": {"$ref": "#/$defs/text"},
+        "contentSha256": {"$ref": "#/$defs/sha256"},
+        "parserVersion": {"$ref": "#/$defs/text"},
+        "schemaVersion": {"$ref": "#/$defs/positiveInt"},
+        "evidence": {"$ref": "#/$defs/stringList"}
+      }
+    },
+    "targetInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recordId", "mapping", "overlay", "backend"],
+      "properties": {
+        "recordId": {"$ref": "#/$defs/stableId"},
+        "mapping": {"$ref": "#/$defs/mapping"},
+        "overlay": {"$ref": "#/$defs/overlay"},
+        "backend": {"$ref": "#/$defs/backend"}
+      }
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resolverVersion", "selectionMode", "scorePolicyId", "selectedScore", "selection", "capabilities", "transformationPath"],
+      "properties": {
+        "resolverVersion": {"$ref": "#/$defs/text"},
+        "selectionMode": {"$ref": "#/$defs/selectionMode"},
+        "scorePolicyId": {"$ref": "#/$defs/text"},
+        "selectedScore": {"$ref": "#/$defs/nonNegativeInt"},
+        "selection": {"$ref": "#/$defs/selection"},
+        "capabilities": {"$ref": "#/$defs/stringList"},
+        "transformationPath": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/transformationStep"}
+        }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["providerId", "mappingVersion", "sourceNamespace", "targetNamespace", "contentSha256"],
+      "properties": {
+        "providerId": {"$ref": "#/$defs/uriComponentId"},
+        "mappingVersion": {"$ref": "#/$defs/uriComponentId"},
+        "sourceNamespace": {"$ref": "#/$defs/namespace"},
+        "targetNamespace": {"$ref": "#/$defs/namespace"},
+        "contentSha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "transformationStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stepId", "fromNamespace", "toNamespace", "toolId", "toolVersion"],
+      "properties": {
+        "stepId": {"$ref": "#/$defs/text"},
+        "fromNamespace": {"$ref": "#/$defs/namespace"},
+        "toNamespace": {"$ref": "#/$defs/namespace"},
+        "toolId": {"$ref": "#/$defs/text"},
+        "toolVersion": {"$ref": "#/$defs/text"}
+      }
+    },
+    "overlay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resolverVersion", "targetId", "minecraftVersion", "versionFamily", "loader", "layerOrder",
+        "selected", "shadowed", "resourceStrategies", "contentSha256"
+      ],
+      "properties": {
+        "resolverVersion": {"$ref": "#/$defs/text"},
+        "targetId": {"$ref": "#/$defs/stableId"},
+        "minecraftVersion": {"$ref": "#/$defs/text"},
+        "versionFamily": {"$ref": "#/$defs/text"},
+        "loader": {"$ref": "#/$defs/loaderId"},
+        "layerOrder": {
+          "type": "array",
+          "const": ["target", "loader", "version-family", "shared"]
+        },
+        "selected": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/overlayEntry"}
+        },
+        "shadowed": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/overlayEntry"}
+        },
+        "resourceStrategies": {"$ref": "#/$defs/resourceStrategies"},
+        "contentSha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "overlayEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["logicalPath", "layer", "rootIdentity", "sha256", "fileType", "fqcn"],
+      "properties": {
+        "logicalPath": {"$ref": "#/$defs/portablePath"},
+        "layer": {"$ref": "#/$defs/sourceLayer"},
+        "rootIdentity": {"$ref": "#/$defs/portablePath"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "fileType": {"$ref": "#/$defs/text"},
+        "fqcn": {"$ref": "#/$defs/nullableText"}
+      }
+    },
+    "resourceStrategies": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(?![\\s\\S]*[\\r\\n])[\\s\\S]+$": {"$ref": "#/$defs/resourceStrategy"}
+      }
+    },
+    "backend": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["backendId", "profileVersion", "capabilities", "plannedNodeTypes", "remapRequired"],
+      "properties": {
+        "backendId": {"$ref": "#/$defs/stableId"},
+        "profileVersion": {"$ref": "#/$defs/text"},
+        "capabilities": {"$ref": "#/$defs/stringList"},
+        "plannedNodeTypes": {"$ref": "#/$defs/stringList"},
+        "remapRequired": {"type": "boolean"}
+      }
+    },
+    "javaAvailability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hostJava", "compilerJavas", "runtimeJavas", "workerJavas"],
+      "properties": {
+        "hostJava": {"$ref": "#/$defs/positiveInt"},
+        "compilerJavas": {"$ref": "#/$defs/javaSet"},
+        "runtimeJavas": {"$ref": "#/$defs/javaSet"},
+        "workerJavas": {"$ref": "#/$defs/javaSet"}
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowedStatuses", "allowUnverified", "requireBackend", "requiredBackendCapabilities"],
+      "properties": {
+        "allowedStatuses": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/status"}
+        },
+        "allowUnverified": {"type": "boolean"},
+        "requireBackend": {"type": "boolean"},
+        "requiredBackendCapabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/text"}
+        }
+      }
+    }
+  }
+}
