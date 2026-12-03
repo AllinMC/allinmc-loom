@@ -1,0 +1,106 @@
+# 持续集成工作流，验证构建、插件和项目隔离约束。
+name: 持续集成
+
+# 代码推送或合并请求时触发检查。
+on:
+  # 推送到任意分支时触发。
+  push:
+  # 创建或更新合并请求时触发。
+  pull_request:
+
+# 工作流中的执行任务。
+jobs:
+  # 执行构建和兼容性烟囱检查。
+  verify:
+    # 使用 GitHub 托管的 Ubuntu 环境。
+    runs-on: ubuntu-latest
+    # 按顺序执行检出、工具链配置和验证命令。
+    steps:
+      # 检出当前提交的源码。
+      - name: 检出代码
+        uses: actions/checkout@v4
+      # 安装用于 Gradle 主机和编译的 Java 17。
+      - name: 设置 Java 17
+        uses: actions/setup-java@v4
+        with:
+          # 使用 Temurin 发行版。
+          distribution: temurin
+          # 固定 Java 主版本为 17。
+          java-version: '17'
+      # 配置 Gradle 缓存和执行环境。
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v4
+      # 运行格式检查、静态检查、测试与插件验证。
+      - name: 运行格式检查、静态检查、测试与插件验证
+        run: ./gradlew check validatePlugins --stacktrace
+      # Phase 0 仅含骨架与测试依赖，漏洞扫描工具延后到生产依赖或 Phase 2。
+      # 验证 incubating 的项目隔离能力不被插件设计破坏。
+      - name: 运行项目隔离烟囱检查
+        run: ./gradlew help --isolated-projects --stacktrace
+
+  # 在三类托管文件系统上验收 FR-09B/FR-09C 的 engine 文件发布协议。
+  artifact-filesystem:
+    # 矩阵中的任一平台失败都必须使该任务失败。
+    strategy:
+      # 不因一个平台失败而隐藏其他平台的实际结果。
+      fail-fast: false
+      # 覆盖 Linux、Windows 和 macOS 的真实托管文件系统。
+      matrix:
+        # 每个平台均使用 GitHub 托管运行器。
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+    # 使用当前矩阵平台执行验收。
+    runs-on: ${{ matrix.os }}
+    # 按顺序执行检出、Java、Gradle 和专项门禁。
+    steps:
+      # 检出当前提交的源码。
+      - name: 检出代码
+        uses: actions/checkout@v4
+      # 安装用于 Gradle 主机和编译的 Java 17。
+      - name: 设置 Java 17
+        uses: actions/setup-java@v4
+        with:
+          # 使用 Temurin 发行版。
+          distribution: temurin
+          # 固定 Java 主版本为 17。
+          java-version: '17'
+      # 配置 Gradle 缓存和执行环境。
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v4
+      # 使用 Git Bash 在 Windows 上也执行仓库内的 Unix Gradle 包装器。
+      - name: 运行 FR-09B/FR-09C 跨平台专项与静态检查
+        shell: bash
+        run: |
+          ./gradlew :engine:test \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestCodecTest' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestSchemaTest' \
+            --tests 'cn.allinmc.loom.engine.ArtifactPublisherTest' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.pendingUsesUniqueSiblingAndFinalizePublishesCommittedManifest' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.finalizeDoesNotCreateMissingContext' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.matchingFinalManifestIsIdempotentWithoutReplacement' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.finalManifestConflictsAndWrongTypesFailClosed' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.malformedPendingOwnerAndIdentityMismatchFailClosed' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.invalidArtifactFactsFailClosedDuringFinalize' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.classifyReturnsFourRecoveryStatusesWithoutSideEffects' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.abandonCleansOnlyExplicitCurrentInvocationPaths' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.abandonRejectsArbitraryOutputsFiles' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.cleanupFailureIsObservableWithoutFalseSuccess' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.invalidRecoveryActionExitsNonZeroWithBoundedErrorEvidence' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.twoJvmCompetitionPublishesAtMostOnceAndAllowsOnlyMatchingIdempotency' \
+            :engine:checkstyleMain \
+            :engine:checkstyleTest \
+            :engine:spotlessCheck \
+            --stacktrace
+      # 32 JVM 压力方法只在 Linux 运行，Windows/macOS 不把跳过当作证据。
+      - name: 运行 Linux 32 JVM 压力验收
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          ./gradlew :engine:test \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.interruptedLinuxProcessBeforeFlushLeavesStableRecoveryClassification' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.interruptedLinuxProcessLeavesObservableRecoveryResidue' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.linuxStressSameInputUsesIndependentJvmProcesses' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.linuxStressAlternatingInputsRemainSeparated' \
+            --stacktrace

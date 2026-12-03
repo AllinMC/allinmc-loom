@@ -1,0 +1,123 @@
+# 仅为可信默认分支提供手动 Linux 候选安装门禁，不是正式发行工作流。
+# 托管冷启动未实跑；不预备游戏、正式映射或运行输入，也不上传候选文件。
+name: 手动验证 Maven 候选
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # 父 Gradle 可写目录、守卫只读依赖种子与外部 Maven 文件仓属于本次运行。
+  AICL_GRADLE_USER_HOME: ${{ runner.temp }}/allinmc-loom-candidate-gradle-${{ github.run_id }}-${{ github.run_attempt }}
+  AICL_RO_DEP_CACHE: ${{ runner.temp }}/allinmc-loom-candidate-ro-cache-${{ github.run_id }}-${{ github.run_attempt }}
+  AICL_EXTERNAL_REPOSITORY: ${{ runner.temp }}/allinmc-loom-consumer-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  candidate:
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' &&
+          github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出可信提交
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: 设置 Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: 设置 Gradle 9.9.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.1'
+          cache-disabled: true
+          add-job-summary: never
+      - name: 核对检出来源
+        shell: bash
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_ACTIONS" = true
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF_TYPE" = branch
+          test -n "$DEFAULT_BRANCH"
+          test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+          test "$GITHUB_WORKFLOW_REF" = "$GITHUB_REPOSITORY/.github/workflows/candidate.yml@$GITHUB_REF"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          checked_commit="$(git -C "$GITHUB_WORKSPACE" rev-parse --verify 'HEAD^{commit}')"
+          test "$checked_commit" = "$GITHUB_SHA"
+          printf '已核对检出提交：%s\n' "$checked_commit"
+      # 私有归档副本仅预热普通构建依赖；真实 checkout 不在此构建。
+      - name: 严格预热普通依赖并冻结只读种子
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          unset GRADLE_RO_DEP_CACHE
+          export GRADLE_USER_HOME="$AICL_GRADLE_USER_HOME"
+          mkdir -m 700 -- "$GRADLE_USER_HOME"
+          warmup="$(mktemp -d "$RUNNER_TEMP/allinmc-loom-warmup.XXXXXX")"
+          git -C "$GITHUB_WORKSPACE" archive --format=tar "$GITHUB_SHA" | tar --extract --file=- --no-same-owner --directory="$warmup"
+          gradle --project-dir "$warmup" \
+            --dependency-verification=strict --no-daemon --no-build-cache --rerun-tasks --no-scan --console=plain \
+            "-Dorg.gradle.java.home=$JAVA_HOME" "-Porg.gradle.java.installations.paths=$JAVA_HOME" \
+            -Porg.gradle.java.installations.auto-download=false -Porg.gradle.java.installations.auto-detect=false \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            :gradle-plugin:validatePlugins \
+            :api-model:jar :api-model:sourcesJar :engine:jar :engine:sourcesJar :gradle-plugin:jar :gradle-plugin:sourcesJar \
+            :build-logic:test :build-logic:validatePlugins
+
+          # 本轮 Gradle 退出后只复制模块缓存；不继承 init、凭据、锁、GC 或其他缓存。
+          test -d "$GRADLE_USER_HOME/caches/modules-2/files-2.1"
+          mkdir -m 700 -- "$AICL_RO_DEP_CACHE"
+          tar --create --file=- --directory="$GRADLE_USER_HOME/caches" --exclude='*.lock' --exclude='gc.properties' modules-2 \
+            | tar --extract --file=- --no-same-owner --directory="$AICL_RO_DEP_CACHE"
+          chmod -R u=rX,go= -- "$AICL_RO_DEP_CACHE"
+      # 可信检查及固定清单 HTTPS 验证由任务负责；仅此步骤可显式联网预备消费文件。
+      - name: 显式预备锁定的普通消费依赖
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GRADLE_RO_DEP_CACHE
+          export GRADLE_USER_HOME="$AICL_GRADLE_USER_HOME"
+          gradle --project-dir "$GITHUB_WORKSPACE" \
+            --dependency-verification=strict --no-daemon --no-build-cache --no-scan --console=plain \
+            "-Dorg.gradle.java.home=$JAVA_HOME" "-Porg.gradle.java.installations.paths=$JAVA_HOME" \
+            -Porg.gradle.java.installations.auto-download=false -Porg.gradle.java.installations.auto-detect=false \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            :stageMavenConsumerRepository -PloomConsumerDownload=true "-PloomConsumerRepository=$AICL_EXTERNAL_REPOSITORY"
+      - name: 离线核对固定清单并实测发布守卫
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GRADLE_USER_HOME="$AICL_GRADLE_USER_HOME"
+          export GRADLE_RO_DEP_CACHE="$AICL_RO_DEP_CACHE"
+          gradle --project-dir "$GITHUB_WORKSPACE" \
+            --offline --dependency-verification=strict --no-daemon --no-build-cache --rerun-tasks --no-scan --console=plain \
+            --isolated-projects --configuration-cache --configuration-cache-problems=fail \
+            "-Dorg.gradle.java.home=$JAVA_HOME" "-Porg.gradle.java.installations.paths=$JAVA_HOME" \
+            -Porg.gradle.java.installations.auto-download=false -Porg.gradle.java.installations.auto-detect=false \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            :checkMavenConsumerInventory :verifyMavenCandidateGuards
+      # 生产与消费门禁保留真实 checkout 和 GITHUB_SHA，由任务绑定实际 Git HEAD 与源码快照。
+      - name: 离线同次生产并独立安装候选
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GRADLE_RO_DEP_CACHE
+          export GRADLE_USER_HOME="$AICL_GRADLE_USER_HOME"
+          candidate_id="ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gradle --project-dir "$GITHUB_WORKSPACE" \
+            --offline --dependency-verification=strict --no-daemon --no-build-cache --rerun-tasks --no-scan --console=plain \
+            --isolated-projects --configuration-cache --configuration-cache-problems=fail \
+            "-Dorg.gradle.java.home=$JAVA_HOME" "-Porg.gradle.java.installations.paths=$JAVA_HOME" \
+            -Porg.gradle.java.installations.auto-download=false -Porg.gradle.java.installations.auto-detect=false \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            :verifyMavenCandidate "-PloomMavenCandidateId=$candidate_id" "-PloomMavenConsumerRepository=$AICL_EXTERNAL_REPOSITORY"
