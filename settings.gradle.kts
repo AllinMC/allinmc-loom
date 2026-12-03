@@ -23,7 +23,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "allinmc-loom"
 
-include("api-model")
-include("engine")
-include("gradle-plugin")
-include("integration-tests")
+include("api-model", "engine", "gradle-plugin", "integration-tests")
