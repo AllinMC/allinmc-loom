@@ -1,0 +1,22 @@
+{
+  "id": "1.21.11",
+  "type": "release",
+  "releaseTime": "2025-12-09T00:00:00+00:00",
+  "javaVersion": { "majorVersion": 21 },
+  "downloads": {
+    "client": {
+      "url": "not-a-url",
+      "size": 286489424,
+      "sha1": "8d7f5f4a5f7a2f6f0b7f1b1b1a9d0f6b5c7a2b1c"
+    },
+    "server": {
+      "url": "https://piston-data.mojang.com/v1/objects/fixture-server-1.21.11/server.jar",
+      "size": 52345678,
+      "sha1": "1f4e9a8b7c6d5e4f3a2b19081716151413121110"
+    }
+  },
+  "provenance": {
+    "sourceUri": "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+    "declaredSha1": "0123456789abcdef0123456789abcdef01234567"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "game": "1.21.11",
+  "loader": { "version": "0.20.1", "stable": true, "maven": "net.fabricmc:fabric-loader:0.20.1" },
+  "intermediary": { "version": "placeholder", "stable": true, "maven": "net.fabricmc:intermediary:placeholder" },
+  "launcher": { "clientMainClass": "net.fabricmc.loader.impl.launch.knot.KnotClient", "serverMainClass": "net.fabricmc.loader.impl.launch.knot.KnotServer", "javaMajor": 21, "platform": "jvm", "libraries": [] },
+  "provenance": { "sourceUri": "https://meta.fabricmc.net" }
+}

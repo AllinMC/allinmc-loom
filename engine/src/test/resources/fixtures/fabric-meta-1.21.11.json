@@ -1,0 +1,16 @@
+{
+  "game": "1.21.11",
+  "loader": { "version": "0.20.1", "stable": true, "maven": "net.fabricmc:fabric-loader:0.20.1" },
+  "intermediary": { "version": "1.21.11", "stable": true, "maven": "net.fabricmc:intermediary:1.21.11" },
+  "launcher": {
+    "clientMainClass": "net.fabricmc.loader.impl.launch.knot.KnotClient",
+    "serverMainClass": "net.fabricmc.loader.impl.launch.knot.KnotServer",
+    "javaMajor": 21,
+    "platform": "jvm",
+    "libraries": [
+      { "maven": "net.fabricmc:fabric-loader:0.20.1", "url": "https://maven.fabricmc.net/", "size": 1684321, "sha1": "aabbccddeeff00112233445566778899aabbccdd" },
+      { "maven": "net.fabricmc:intermediary:1.21.11", "url": "https://maven.fabricmc.net/", "size": 1234567, "sha1": "00112233445566778899aabbccddeeff00112233" }
+    ]
+  },
+  "provenance": { "sourceUri": "https://meta.fabricmc.net", "declaredSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" }
+}
