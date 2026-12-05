@@ -34,7 +34,7 @@ public final class ArtifactManifestPublisher {
                 && manifest.status() != ArtifactInvocationManifest.Status.VERIFIED) {
             throw manifestError(ArtifactManifestException.SEMANTICS_CODE, "status", "待发布清单状态不受支持");
         }
-        Path root = absolute(storageRoot, "storageRoot");
+        Path root = resolveStorageRoot(storageRoot);
         Path invocation = root.resolve(ArtifactPublisher.INVOCATIONS_DIRECTORY).resolve(manifest.invocationId());
         Path target = root.resolve(ArtifactPublisher.INVOCATIONS_DIRECTORY)
                 .resolve(manifest.invocationId())
@@ -240,7 +240,7 @@ public final class ArtifactManifestPublisher {
     private static Context context(Path storageRoot, String invocationId, String targetToken, boolean create) {
         ArtifactPathRules.token(invocationId, "invocationId");
         ArtifactPathRules.token(targetToken, "targetToken");
-        Path root = absolute(storageRoot, "storageRoot");
+        Path root = resolveStorageRoot(storageRoot);
         Path invocation = root.resolve(ArtifactPublisher.INVOCATIONS_DIRECTORY).resolve(invocationId);
         Path target = invocation.resolve(ArtifactPublisher.TARGETS_DIRECTORY).resolve(targetToken);
         Path manifestDirectory = root.resolve("manifests").resolve(invocationId);
@@ -270,7 +270,7 @@ public final class ArtifactManifestPublisher {
         if (pending == null) {
             throw manifestError(ArtifactManifestException.PATH_CODE, "pending", "待发布清单路径不能为空");
         }
-        Path candidate = absolute(pending, "pending");
+        Path candidate = resolveAncestorRealPath(absolute(pending, "pending"), "pending");
         if (!candidate.getParent().equals(context.manifestDirectory())
                 || !isPendingName(candidate.getFileName().toString(), context.finalPath().getFileName().toString())) {
             throw manifestError(ArtifactManifestException.PATH_CODE, "pending", "待发布清单必须位于当前调用清单目录");
@@ -287,7 +287,7 @@ public final class ArtifactManifestPublisher {
         if (boundPath == null) {
             throw manifestError(ArtifactManifestException.PATH_CODE, "boundPath", "绑定路径不能为空");
         }
-        Path candidate = absolute(boundPath, "boundPath");
+        Path candidate = resolveAncestorRealPath(absolute(boundPath, "boundPath"), "boundPath");
         Path work = context.target().resolve(ArtifactPublisher.WORK_DIRECTORY);
         Path outputs = context.target().resolve(ArtifactPublisher.OUTPUTS_DIRECTORY);
         boolean pending = candidate.getParent().equals(context.manifestDirectory())
@@ -531,6 +531,42 @@ public final class ArtifactManifestPublisher {
             return path.toAbsolutePath().normalize();
         } catch (RuntimeException exception) {
             throw manifestError(ArtifactManifestException.PATH_CODE, fieldPath, "路径无法规范化");
+        }
+    }
+
+    /**
+     * 解析存储根的真实路径：祖先前缀中的系统符号链接（如 macOS 的 {@code /var} 指向
+     * {@code /private/var}）经 {@link Path#toRealPath} 还原为真实路径，但存储根本体
+     * 若为符号链接仍拒绝跟随。威胁模型只防御存储根本体及内部被植入符号链接导致的对象
+     * 存储逃逸；祖先系统前缀与解析后的真实路径指向同一位置，不改变存储根的实际落点，
+     * 因而不属于该威胁模型。
+     */
+    private static Path resolveStorageRoot(Path storageRoot) {
+        Path absolute = absolute(storageRoot, "storageRoot");
+        Path resolved = resolveAncestorRealPath(absolute, "storageRoot");
+        BasicFileAttributes attributes = attributes(resolved, "storageRoot");
+        if (attributes != null && attributes.isSymbolicLink()) {
+            throw manifestError(ArtifactManifestException.PATH_CODE, "storageRoot", "存储根不得为符号链接");
+        }
+        return resolved;
+    }
+
+    /**
+     * 将绝对路径的祖先前缀解析为真实路径，叶子组件保持字面名称不做符号链接跟随。
+     * 纯路径运算委托 {@link ArtifactStorageRoots} 共享实现，祖先存在性判定复用本协议
+     * 按 {@link LinkOption#NOFOLLOW_LINKS} 语义的属性读取；真实路径解析的底层 I/O
+     * 失败在此映射为本协议的路径错误。用于待发布与绑定路径，使其与基于真实存储根
+     * 派生的清单目录、work、outputs 保持一致的比较基准。
+     */
+    private static Path resolveAncestorRealPath(Path absolute, String fieldPath) {
+        try {
+            return ArtifactStorageRoots.resolveAncestorRealPath(
+                    absolute, candidate -> attributes(candidate, fieldPath));
+        } catch (java.io.UncheckedIOException exception) {
+            // toRealPath 的底层失败是环境性 I/O 故障（祖先竞态删除、符号链接成环、权限等），
+            // 按恢复分类契约属"未知 I/O、路径竞态或文件系统语义无法确认"，归 UNKNOWN 而非
+            // 数据结构不一致的 CORRUPT/PATH，避免把本可恢复的竞态现场误判为损坏。
+            throw unknown(fieldPath, "无法解析路径祖先的真实路径", exception.getCause());
         }
     }
 

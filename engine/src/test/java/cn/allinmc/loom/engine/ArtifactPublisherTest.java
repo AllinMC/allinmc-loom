@@ -227,6 +227,91 @@ class ArtifactPublisherTest {
     }
 
     @Test
+    @DisplayName("穿过系统符号链接祖先的存储根应正常发布且对象落在真实位置")
+    void storageRootThroughSystemSymlinkPublishes() throws IOException {
+        assumeTrue(supportsSymlinks(), "当前文件系统不支持符号链接时跳过本例");
+        Path realBase = Files.createTempDirectory("allinmc-artifact-realbase-");
+        try {
+            Path link = realBase.getParent().resolve("link-" + realBase.getFileName());
+            Files.createSymbolicLink(link, realBase);
+            try {
+                Path symlinkedRoot = link.resolve("storage");
+                ArtifactPublicationResult result = publish(
+                        request(symlinkedRoot, "invocation-symlinked", "target-symlinked", VALID_JAR_DIGEST, modeAuto()),
+                        VALID_JAR);
+
+                assertEquals(VALID_JAR_DIGEST, result.artifactDigest(), "穿符号链接的存储根必须发布出正确摘要");
+                assertEquals(VALID_JAR.length, result.length(), "穿符号链接的存储根必须发布出正确长度");
+                Path artifact = realBase.resolve("storage").resolve(result.relativePath()).normalize();
+                assertTrue(Files.isRegularFile(artifact, LinkOption.NOFOLLOW_LINKS), "对象必须落在符号链接指向的真实位置");
+                assertArrayEquals(VALID_JAR, Files.readAllBytes(artifact), "真实位置的对象必须保留完整构件字节");
+                assertEquals(VALID_JAR_DIGEST, independentSha256(Files.readAllBytes(artifact)), "真实位置的对象必须通过独立摘要复验");
+            } finally {
+                Files.deleteIfExists(link);
+            }
+        } finally {
+            deleteRecursively(realBase);
+        }
+    }
+
+    @Test
+    @DisplayName("穿系统符号链接存储根的显式暂存输入应通过位置校验并正常发布")
+    void storageRootThroughSystemSymlinkAcceptsStagedInputWithinWork() throws IOException {
+        assumeTrue(supportsSymlinks(), "当前文件系统不支持符号链接时跳过本例");
+        Path realBase = Files.createTempDirectory("allinmc-artifact-realbase-");
+        try {
+            Path link = realBase.getParent().resolve("link-" + realBase.getFileName());
+            Files.createSymbolicLink(link, realBase);
+            try {
+                Path symlinkedRoot = link.resolve("storage");
+                ArtifactPublicationRequest request = request(
+                        symlinkedRoot, "invocation-staged", "target-staged", VALID_JAR_DIGEST, modeShared());
+                Path work = realBase.resolve("storage/invocations/invocation-staged/targets/target-staged/work");
+                Files.createDirectories(work);
+                Path invocation = realBase.resolve("storage/invocations/invocation-staged");
+                Files.writeString(
+                        invocation.resolve(OWNER_MARKER_NAME),
+                        OWNER_MARKER_PREFIX + "invocation-staged\n",
+                        StandardCharsets.UTF_8,
+                        StandardOpenOption.CREATE_NEW,
+                        StandardOpenOption.WRITE);
+                Path staged = work.resolve("staged.jar");
+                Files.write(staged, VALID_JAR, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+
+                ArtifactPublicationResult result = publish(request, staged);
+
+                assertEquals(VALID_JAR_DIGEST, result.artifactDigest(), "穿符号链接存储根的显式暂存输入必须发布出正确摘要");
+                Path artifact = realBase.resolve("storage").resolve(result.relativePath()).normalize();
+                assertTrue(Files.isRegularFile(artifact, LinkOption.NOFOLLOW_LINKS), "对象必须落在符号链接指向的真实位置");
+                assertArrayEquals(VALID_JAR, Files.readAllBytes(artifact), "真实位置的对象必须保留完整构件字节");
+            } finally {
+                Files.deleteIfExists(link);
+            }
+        } finally {
+            deleteRecursively(realBase);
+        }
+    }
+
+    @Test
+    @DisplayName("存储根本体为符号链接时仍必须拒绝跟随")
+    void storageRootThatIsItselfSymlinkIsStillRejected() throws IOException {
+        assumeTrue(supportsSymlinks(), "当前文件系统不支持符号链接时跳过本例");
+        Path outside = Files.createTempDirectory("allinmc-artifact-selflink-");
+        try {
+            Path link = storageRoot.resolve("self-link-root");
+            Files.createSymbolicLink(link, outside);
+            ArtifactPublicationException error = assertThrows(
+                    ArtifactPublicationException.class,
+                    () -> publish(request(link, "invocation-selflink", "target", VALID_JAR_DIGEST, modeAuto()), VALID_JAR),
+                    "存储根本体为符号链接时必须拒绝跟随");
+            assertArtifactError(error, PATH_CODE, "storageRoot");
+            assertFalse(Files.exists(outside.resolve("invocations")), "存储根本体符号链接拒绝不得在外部创建调用目录");
+        } finally {
+            deleteRecursively(outside);
+        }
+    }
+
+    @Test
     @DisplayName("调用 ID、目标 token 和暂存路径越界时应拒绝目录外逃逸")
     void unsafeIdentifiersAndStagedPathEscapeAreRejected() throws IOException {
         ArtifactPublicationException invocationError = assertThrows(
@@ -681,6 +766,8 @@ class ArtifactPublisherTest {
 
     private Process startProcess(Path rendezvous, String invocationId, String targetToken, String mode) throws IOException {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        // 每个调用（fork 子进程）的 stderr 落到独立文件，崩溃时可查文件诊断，避免并发写同一文件与污染 CI 日志
+        Path stderr = rendezvous.resolve("stderr-" + invocationId + ".log");
         return new ProcessBuilder(
                         java,
                         "-cp",
@@ -692,7 +779,7 @@ class ArtifactPublisherTest {
                         rendezvous.toString(),
                         mode,
                         VALID_JAR_DIGEST)
-                .redirectError(ProcessBuilder.Redirect.INHERIT)
+                .redirectError(stderr.toFile())
                 .start();
     }
 
