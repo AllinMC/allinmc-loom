@@ -41,6 +41,7 @@ class FabricWorkerInputsTest {
     @BeforeEach
     void writeFixture() throws Exception {
         Files.writeString(projectDir.resolve("settings.gradle"), "rootProject.name = 'fabric-worker-inputs'\n");
+        Files.writeString(projectDir.resolve("gradle.properties"), FabricTestToolchain.jdk21ToolchainGradleProperties());
         ClassWriter writer = new ClassWriter(0);
         writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT,
                 "a/A", null, "java/lang/Object", null);

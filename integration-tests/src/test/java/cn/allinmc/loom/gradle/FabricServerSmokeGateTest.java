@@ -120,7 +120,7 @@ class FabricServerSmokeGateTest {
     private static void writeProject(Path project, String mc, String mode, String smokeSettings, String checks)
             throws IOException {
         Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'fabric-server-guards'\n");
-        Files.writeString(project.resolve("gradle.properties"), "org.gradle.java.installations.auto-download=false\n");
+        Files.writeString(project.resolve("gradle.properties"), FabricTestToolchain.jdk21ToolchainGradleProperties());
         Files.writeString(project.resolve("build.gradle"), """
                 plugins { id 'base'; id 'cn.allinmc.loom' }
                 loom {

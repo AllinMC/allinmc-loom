@@ -70,6 +70,25 @@ final class FabricTestToolchain {
                 || name.contains("asm-") && name.contains("9.9.1");
     }
 
+    /**
+     * 生成写入内层测试项目 gradle.properties 的 JDK 工具链配置。
+     * 若 CI 环境变量 JAVA_HOME_21_X64 存在，则把其指向的 JDK 21 绝对路径写入
+     * org.gradle.java.installations.paths，使内层 TestKit 构建能解析 Java 21 工具链；
+     * 本机无此变量时省略 paths（依靠 ~/.jdks 自动检测）。始终禁用 auto-download，
+     * 坚持不自动下载、不引入未校验二进制。
+     */
+    static String jdk21ToolchainGradleProperties() {
+        StringBuilder content = new StringBuilder();
+        String javaHome21 = System.getenv("JAVA_HOME_21_X64");
+        if (javaHome21 != null && !javaHome21.isBlank()) {
+            // Gradle properties 文件以 \ 作转义符，Windows 路径须把单反斜杠写为双反斜杠。
+            String escaped = javaHome21.replace("\\", "\\\\");
+            content.append("org.gradle.java.installations.paths=").append(escaped).append('\n');
+        }
+        content.append("org.gradle.java.installations.auto-download=false\n");
+        return content.toString();
+    }
+
     private static String groovyFile(Path path) {
         String escaped = path.toAbsolutePath().toString().replace("\\", "\\\\").replace("'", "\\'");
         return "file('" + escaped + "')";

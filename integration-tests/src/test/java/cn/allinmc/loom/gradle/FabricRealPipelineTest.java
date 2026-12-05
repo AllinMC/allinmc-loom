@@ -33,6 +33,8 @@ class FabricRealPipelineTest {
                 StandardCharsets.UTF_8);
         Files.writeString(projectDir.resolve("settings.gradle"), "rootProject.name = 'fabric-real-pipeline'\n",
                 StandardCharsets.UTF_8);
+        Files.writeString(projectDir.resolve("gradle.properties"),
+                FabricTestToolchain.jdk21ToolchainGradleProperties(), StandardCharsets.UTF_8);
         Files.writeString(
                 projectDir.resolve("build.gradle"),
                 "plugins { id 'cn.allinmc.loom' }\n"

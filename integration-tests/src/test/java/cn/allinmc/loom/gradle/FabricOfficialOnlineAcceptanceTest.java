@@ -279,6 +279,7 @@ class FabricOfficialOnlineAcceptanceTest {
 
     private static void writeOverlayProject(Path projectDir) throws IOException {
         Files.writeString(projectDir.resolve("settings.gradle"), "rootProject.name = 'fabric-official-overlay-acceptance'\n");
+        Files.writeString(projectDir.resolve("gradle.properties"), FabricTestToolchain.jdk21ToolchainGradleProperties());
         Files.writeString(projectDir.resolve("build.gradle"), """
                 plugins { id 'cn.allinmc.loom' }
                 loom {
@@ -359,6 +360,7 @@ class FabricOfficialOnlineAcceptanceTest {
 
     private static void writeProject(Path projectDir) throws IOException {
         Files.writeString(projectDir.resolve("settings.gradle"), "rootProject.name = 'fabric-official-acceptance'\n");
+        Files.writeString(projectDir.resolve("gradle.properties"), FabricTestToolchain.jdk21ToolchainGradleProperties());
         Files.writeString(projectDir.resolve("build.gradle"), """
                 plugins { id 'cn.allinmc.loom' }
                 loom {

@@ -7,6 +7,8 @@ on:
   push:
   # 创建或更新合并请求时触发。
   pull_request:
+  # 支持手动触发，便于按需运行真实联网构建等重验证。
+  workflow_dispatch:
 
 # 工作流中的执行任务。
 jobs:
@@ -27,6 +29,14 @@ jobs:
           distribution: temurin
           # 固定 Java 主版本为 17。
           java-version: '17'
+      # 安装用于被测 Fabric 构建 compile/remap/server 工具链的 Java 21；
+      # 不设为默认（set-default: false），宿主与测试 JVM 仍用 17，仅暴露 JAVA_HOME_21_X64。
+      - name: 设置 Java 21（非默认）
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          set-default: false
       # 配置 Gradle 执行环境；禁用缓存以避开 v6 闭源缓存组件许可，对齐候选门禁。
       - name: 配置 Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -34,8 +44,12 @@ jobs:
           cache-disabled: true
           add-job-summary: never
       # 运行格式检查、静态检查、测试与插件验证。
+      # 外层 fromEnv/auto-download=false 为防御性配置：外层工具链只需 17，真正让内层 TestKit
+      # 构建解析到 JDK 21 的是测试生成的 gradle.properties 中的 installations.paths
+      # （读 JAVA_HOME_21_X64 写入，见 FabricTestToolchain.jdk21ToolchainGradleProperties）。
+      # auto-download=false 坚持不自动下载、不引入未校验二进制（CI 显式预装 JDK，不靠 foojay 下载）。
       - name: 运行格式检查、静态检查、测试与插件验证
-        run: ./gradlew check validatePlugins --stacktrace
+        run: ./gradlew check validatePlugins --stacktrace -Dorg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 -Dorg.gradle.java.installations.auto-download=false
       # Phase 0 仅含骨架与测试依赖，漏洞扫描工具延后到生产依赖或 Phase 2。
       # 验证 incubating 的项目隔离能力不被插件设计破坏。
       - name: 运行项目隔离烟囱检查
@@ -112,3 +126,52 @@ jobs:
             --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.linuxStressSameInputUsesIndependentJvmProcesses' \
             --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.linuxStressAlternatingInputsRemainSeparated' \
             --stacktrace
+
+  # 真实 Fabric 联网构建验收：让 FR-27 真实链在干净托管环境真正执行（而非 opt-in 跳过）。
+  # 仅在 master 或手动触发时运行——每次都要联网下载官方构件（架构上拒绝跨调用复用），成本较高，
+  # 故不在普通 push/PR 上跑。产出 COMMITTED 发布证据，并顺带记录冷构建耗时（只测不卡阈值）。
+  fabric-real-build:
+    # 仅 master 推送或手动触发才运行；普通分支 push 与 PR 跳过以控制成本。
+    if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # prepare 需联网下载官方构件，给予充足超时。
+    timeout-minutes: 30
+    env:
+      # 开启联网 opt-in，使 FabricOfficialOnlineAcceptanceTest 真正执行而非整类跳过。
+      AICL_FABRIC_ONLINE_TEST: '1'
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+      - name: 设置 Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      # compile/remap 工具链需 Java 21；非默认安装，仅暴露 JAVA_HOME_21_X64。
+      - name: 设置 Java 21（非默认）
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          set-default: false
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+          add-job-summary: never
+      # 外层在线解析构建依赖；联网发生在内层 TestKit 构建访问 Mojang/Fabric 官方源。
+      # fromEnv 暴露 JDK 21、auto-download=false 禁自动下载。用时间戳记录端到端冷构建耗时。
+      - name: 真实联网构建验收并记录耗时
+        shell: bash
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          ./gradlew :integration-tests:test \
+            --tests 'cn.allinmc.loom.gradle.FabricOfficialOnlineAcceptanceTest' \
+            --stacktrace --console=plain \
+            -Dorg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 \
+            -Dorg.gradle.java.installations.auto-download=false
+          end=$(date +%s)
+          elapsed=$((end - start))
+          echo "真实 Fabric 联网构建端到端耗时: ${elapsed} 秒" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "（含 prepare 联网下载官方构件；只记录不卡阈值，用于观察 prepare 瓶颈趋势）" >> "$GITHUB_STEP_SUMMARY"
