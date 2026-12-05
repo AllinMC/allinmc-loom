@@ -92,6 +92,21 @@ P1 / Phase 7 · 上位规格：[FR-09 构件引擎](artifact-engine.md) · 前�
 
 其后，跨平台 CI 自提交 `b4225cd`（PR#1）起已在 ubuntu/windows/macos 实跑 `ArtifactPublisherTest` 整类及清单 codec/schema 专项并通过，对象发布、竞争、路径/符号链接边界与显式 SHARED 硬链接断言的核心语义已在三类文件系统取得实跑证据（含显式硬链接断言，见[跨平台矩阵证据摘要](../evidence/cross-platform-artifact-filesystem.md)）。但 C3 中断恢复、两个 32 JVM 压力方法与真实权限／空间故障注入仍仅 Linux 或未覆盖，符号链接/POSIX 用例在 Windows 的跳过缺口见[跳过清单](../evidence/windows-macos-skip-inventory.md)；上述未覆盖项仍不计为通过。Phase 8 的最终模组发布是独立接线，不改变本 FR 的 engine 范围。
 
+### 权限/空间/未知 I/O 错误分类的模拟注入验收记录
+
+2026 年 12 月 6 日在 Linux 本地文件系统、Java 17 和仓库 Gradle Wrapper（Gradle 9.9.1）上执行，命令使用 `--offline --no-daemon`。本批次为发布期"权限/空间/未知 I/O"错误在 `AICL-ARTIFACT-PUBLISH` 内的细分，配套纯值分类器与模拟故障注入测试：
+
+- 错误分类设计：`ArtifactPublisher` 原本把所有发布期 `IOException`/`SecurityException` 统一包成单一 `PUBLISH_CODE`（`AICL-ARTIFACT-PUBLISH`），无权限/空间/未知区分。本批次在 `ArtifactPublicationException` 新增三个子错误码，由纯值分类器 `ArtifactPublicationFaultClassifier`（package-private，无副作用、平台无关、可独立单测）按 cause 链归一：
+  - `AICL-ARTIFACT-PUBLISH-PERMISSION`：cause 链含 `AccessDeniedException` 或 `SecurityException`；
+  - `AICL-ARTIFACT-PUBLISH-SPACE`：cause 链含 `FileSystemException` 且其 reason/message 含空间耗尽特征（`no space`/`not enough space`/`disk quota`，大小写不敏感）；权限优先于空间；
+  - `AICL-ARTIFACT-PUBLISH-UNKNOWN`：其他 `IOException`/`UncheckedIOException`。
+- 故障注入抽象：新增 package-private `ArtifactPublicationFileOps` 接口，仅覆盖发布动作的 I/O 点（共享/私有 `createLink`、`copyFile`、`createTempFile`（探针与私有临时）、`getFileStore`、`deleteIfExists`）。生产默认实现 `SystemFileOps` 对每个方法纯委托 `Files.*`，无任何附加逻辑/状态/锁，未注入时生产路径与改造前逐字节等价；`ArtifactPublisher` 新增 package-private 构造函数供测试注入故障 ops。注入抽象**不覆盖** `JarArtifactVerifier` 校验链（字节读取/长度/ZIP 检查）——校验失败本属 FORMAT/DIGEST 范畴，不属于发布环境故障，故不纳入注入边界。
+- 边界保持：`UnsupportedOperationException`（硬链接/文件系统识别不支持）仍归 `AICL-ARTIFACT-SHARED-UNSUPPORTED`，不被细分为 I/O 故障；结构性失败（cause 为 `null`）与非 I/O 失败保留原 `PUBLISH_CODE`，不串味；权限/空间/未知 I/O 分类后仍以 `ArtifactPublicationException` 失败抛出，绝不静默降级为私有副本或伪装成不支持共享。PATH/OWNER/FORMAT/DIGEST/CONFLICT/SHARED_UNSUPPORTED 等非 I/O 分类与错误码完全不变。
+- 专项：`ArtifactPublicationFaultInjectionTest` 13/13、`ArtifactPublicationFaultClassifierTest` 10/10，覆盖共享与私有发布两条路径的关键 I/O 点（对象/探针 `createLink`、`copyFile`、`createTempFile`、`getFileStore`）的权限/空间/未知注入，断言错误码、不降级、不留半成品对象，并以 message/fieldPath 验证故障命中预期 I/O 点；含 AUTO（共享优先、私有降级）模式下权限/空间故障直接失败、绝不降级出私有副本的关键用例，`UnsupportedOperationException` 仍归 `SHARED_UNSUPPORTED` 的防串味用例，以及未注入系统 ops 下共享/私有发布字节完整的生产等价佐证。所有注入均为纯软件模拟、平台无关，三平台可跑。
+- 回归：`ArtifactPublisherTest` 22/22 零回归；engine 全量 49 个 JUnit XML 套件、891/891 项通过，失败、错误、跳过均为 0；`checkstyleMain`、`checkstyleTest` 和 `spotlessCheck` 通过。
+
+边界与限制：本验收为**模拟故障注入**，验证的是分类逻辑与"不静默降级"行为，不是真实 chmod 权限拒绝或满盘故障；与规格"真实权限/空间故障注入仍不计为通过"的边界一致——真实权限/空间故障注入、Windows NTFS、macOS APFS 仍不计为通过。注入覆盖的 I/O 点以 `ArtifactPublicationFileOps` 接口方法为界：构件校验链、owner marker 与目录创建等归 OWNER/PATH 的路径不在注入范围。原始日志仅本地留存，复跑命令见根[维护指南](../../CONTRIBUTING.md#5-测试与质量)。
+
 ## 6. 风险 / 待定
 
 - 私有发布当前使用同目录临时文件经复验后的不覆盖 create-if-absent 硬链接；若未来改用 `Files.move(ATOMIC_MOVE)`，仍不能把已存在目标时的实现行为当作 CAS。共享发布必须由真实 FileStore 探针与平台门禁证明。
