@@ -6,6 +6,14 @@
 
 当前没有可部署的运行时服务。插件的交付形式是 Gradle 插件构件；[README 快速开始](../README.md#快速开始)提供本地开发与 Maven 候选入口。候选安装不等同于正式发行。
 
+仓库另提供与候选验证完全分离的远程 Maven 发布接线 `publishRemote`，把 `cn.allinmc:api-model`、`cn.allinmc:engine`、`cn.allinmc:allinmc-loom`（含插件 marker）发布到 WCPE Nexus。它默认关闭，只在同时满足下列条件时才注册写仓任务：
+
+- 显式传 `-PloomRemotePublish=true`；
+- 提供 `-PwcpeUsername` 与 `-PwcpePassword`（CI 可经 `ORG_GRADLE_PROJECT_` 环境变量注入）；任一缺失即在配置期失败，不会静默跳过；
+- 不与 `-PloomMavenCandidateId` 候选模式同时启用（候选只写本地 `file:` 仓）。
+
+版本默认取根 `VERSION` 文件；快照或预览可用 `-PloomRemoteVersion=<版本>` 覆盖，不改仓库内文件。版本以 `-SNAPSHOT` 结尾发布到 `https://repo.wcpe.top/repository/maven-snapshots/`，其余一律发布到 `https://repo.wcpe.top/repository/maven-releases/`；两个地址可分别用 `-PwcpeSnapshotMavenUrl` / `-PwcpeReleaseMavenUrl` 覆盖。示例：`./gradlew publishRemote -PloomRemotePublish=true -PwcpeUsername=… -PwcpePassword=…`。本接线的存在不代表已正式发版。
+
 仓库开发与验收命令须在[含实现的完整检出](../CONTRIBUTING.md#实现与证据定位)中执行；面向消费项目的任务在已应用插件且具备相应输入的项目中执行。
 
 初始化与开发前置：
