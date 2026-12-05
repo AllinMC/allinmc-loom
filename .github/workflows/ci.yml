@@ -1,12 +1,21 @@
 # 持续集成工作流，验证构建、插件和项目隔离约束。
 name: 持续集成
 
-# 代码推送或合并请求时触发检查。
+# 代码推送或合并请求时触发检查。纯文档改动（Markdown、docs 目录、LICENSE）
+# 不影响构建与测试结果，跳过以节省 CI 资源；构建脚本、源码、CI 配置等仍照常触发。
 on:
   # 推送到任意分支时触发。
   push:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
   # 创建或更新合并请求时触发。
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
   # 支持手动触发，便于按需运行真实联网构建等重验证。
   workflow_dispatch:
 
