@@ -816,7 +816,7 @@ class ArtifactManifestPublisherTest {
                         digest,
                         workerId,
                         action)
-                .redirectError(ProcessBuilder.Redirect.INHERIT)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start();
     }
 

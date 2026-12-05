@@ -18,10 +18,10 @@ jobs:
     steps:
       # 检出当前提交的源码。
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       # 安装用于 Gradle 主机和编译的 Java 17。
       - name: 设置 Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           # 使用 Temurin 发行版。
           distribution: temurin
@@ -29,7 +29,7 @@ jobs:
           java-version: '17'
       # 配置 Gradle 缓存和执行环境。
       - name: 配置 Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
       # 运行格式检查、静态检查、测试与插件验证。
       - name: 运行格式检查、静态检查、测试与插件验证
         run: ./gradlew check validatePlugins --stacktrace
@@ -38,7 +38,7 @@ jobs:
       - name: 运行项目隔离烟囱检查
         run: ./gradlew help --isolated-projects --stacktrace
 
-  # 在三类托管文件系统上验收 FR-09B/FR-09C 的 engine 文件发布协议。
+  # 在三类托管文件系统上验收 engine 的构件文件发布与恢复协议。
   artifact-filesystem:
     # 矩阵中的任一平台失败都必须使该任务失败。
     strategy:
@@ -57,10 +57,10 @@ jobs:
     steps:
       # 检出当前提交的源码。
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       # 安装用于 Gradle 主机和编译的 Java 17。
       - name: 设置 Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           # 使用 Temurin 发行版。
           distribution: temurin
@@ -68,9 +68,9 @@ jobs:
           java-version: '17'
       # 配置 Gradle 缓存和执行环境。
       - name: 配置 Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
       # 使用 Git Bash 在 Windows 上也执行仓库内的 Unix Gradle 包装器。
-      - name: 运行 FR-09B/FR-09C 跨平台专项与静态检查
+      - name: 运行构件发布跨平台专项与静态检查
         shell: bash
         run: |
           ./gradlew :engine:test \
