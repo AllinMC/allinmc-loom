@@ -342,13 +342,16 @@ class FabricOfficialSourcesTest {
 
     private static void writeWcpeProperties(Path projectDir, String cacheDirectory) throws IOException {
         Properties properties = new Properties();
-        properties.setProperty("org.gradle.java.installations.auto-download", "false");
         if (cacheDirectory != null) {
             properties.setProperty("systemProp.fabric.loom.cache.dir", cacheDirectory);
         }
         try (var output = Files.newOutputStream(projectDir.resolve("gradle.properties"))) {
             properties.store(output, null);
         }
+        // JDK 工具链配置以 APPEND 方式追加：helper 已按 properties 格式手工生成（含路径转义），
+        // 若交给 Properties.store 再写一遍会被二次转义破坏，故与上面的 WCPE 属性分两次写入。
+        Files.writeString(projectDir.resolve("gradle.properties"),
+                FabricTestToolchain.jdk21ToolchainGradleProperties(), StandardOpenOption.APPEND);
     }
 
     private static BuildResult prepareWithoutLock(Path projectDir, GradleRunner runner) throws IOException {
@@ -397,6 +400,7 @@ class FabricOfficialSourcesTest {
 
     private static void writeProject(Path projectDir, String version, String mode, String suffix) throws IOException {
         Files.writeString(projectDir.resolve("settings.gradle"), "rootProject.name = 'fabric-official-sources'\n");
+        Files.writeString(projectDir.resolve("gradle.properties"), FabricTestToolchain.jdk21ToolchainGradleProperties());
         Files.writeString(projectDir.resolve("build.gradle"), """
                 plugins { id 'cn.allinmc.loom' }
                 loom {

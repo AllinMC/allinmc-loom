@@ -390,7 +390,7 @@ class FabricServerSmokeSyntheticTest {
     }
 
     private static void writeProperties(Path project) throws IOException {
-        Files.writeString(project.resolve("gradle.properties"), "org.gradle.java.installations.auto-download=false\n");
+        Files.writeString(project.resolve("gradle.properties"), FabricTestToolchain.jdk21ToolchainGradleProperties());
     }
 
     private static Path copyResource(String name, Path path) throws IOException {

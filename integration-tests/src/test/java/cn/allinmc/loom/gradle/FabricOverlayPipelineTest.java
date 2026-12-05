@@ -59,6 +59,7 @@ class FabricOverlayPipelineTest {
     @BeforeEach
     void writeProject() throws Exception {
         Files.writeString(projectDir.resolve("settings.gradle"), "rootProject.name = 'fabric-overlay-contract'\n");
+        Files.writeString(projectDir.resolve("gradle.properties"), FabricTestToolchain.jdk21ToolchainGradleProperties());
         writePreparedFixture();
         for (String layer : List.of("shared", "version", "loader", "target")) {
             Path root = Files.createDirectories(projectDir.resolve("src/" + layer));
