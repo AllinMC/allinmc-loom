@@ -118,7 +118,7 @@ public final class ArtifactPublisher {
             return ArtifactStorageRoots.resolveAncestorRealPath(
                     absolute, candidate -> readAttributes(candidate, fieldPath));
         } catch (java.io.UncheckedIOException exception) {
-            throw pathFailure(fieldPath, "无法解析存储根祖先的真实路径", exception.getCause());
+            throw pathFailure(fieldPath, "无法解析路径祖先的真实路径", exception.getCause());
         }
     }
 

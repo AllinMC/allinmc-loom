@@ -230,9 +230,11 @@ class MappingLockPublisherTest {
 
     private static Process startGuardHolder(Path project) throws IOException {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        // 守护进程的 stderr 落到本测试唯一 project 目录内的文件，崩溃时可查文件诊断，避免污染 CI 日志
+        Path stderr = project.resolve("stderr-guard-holder.log");
         return new ProcessBuilder(java, "-cp", System.getProperty("java.class.path"),
                 MappingLockPublisherProcessHelper.class.getName(), project.toString())
-                .redirectError(ProcessBuilder.Redirect.INHERIT)
+                .redirectError(stderr.toFile())
                 .start();
     }
 

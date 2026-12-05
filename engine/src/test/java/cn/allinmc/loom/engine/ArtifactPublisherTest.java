@@ -766,6 +766,8 @@ class ArtifactPublisherTest {
 
     private Process startProcess(Path rendezvous, String invocationId, String targetToken, String mode) throws IOException {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        // 每个调用（fork 子进程）的 stderr 落到独立文件，崩溃时可查文件诊断，避免并发写同一文件与污染 CI 日志
+        Path stderr = rendezvous.resolve("stderr-" + invocationId + ".log");
         return new ProcessBuilder(
                         java,
                         "-cp",
@@ -777,7 +779,7 @@ class ArtifactPublisherTest {
                         rendezvous.toString(),
                         mode,
                         VALID_JAR_DIGEST)
-                .redirectError(ProcessBuilder.Redirect.INHERIT)
+                .redirectError(stderr.toFile())
                 .start();
     }
 

@@ -27,9 +27,12 @@ jobs:
           distribution: temurin
           # 固定 Java 主版本为 17。
           java-version: '17'
-      # 配置 Gradle 缓存和执行环境。
+      # 配置 Gradle 执行环境；禁用缓存以避开 v6 闭源缓存组件许可，对齐候选门禁。
       - name: 配置 Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+          add-job-summary: never
       # 运行格式检查、静态检查、测试与插件验证。
       - name: 运行格式检查、静态检查、测试与插件验证
         run: ./gradlew check validatePlugins --stacktrace
@@ -66,9 +69,12 @@ jobs:
           distribution: temurin
           # 固定 Java 主版本为 17。
           java-version: '17'
-      # 配置 Gradle 缓存和执行环境。
+      # 配置 Gradle 执行环境；禁用缓存以避开 v6 闭源缓存组件许可，对齐候选门禁。
       - name: 配置 Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+          add-job-summary: never
       # 使用 Git Bash 在 Windows 上也执行仓库内的 Unix Gradle 包装器。
       - name: 运行构件发布跨平台专项与静态检查
         shell: bash
@@ -84,10 +90,12 @@ jobs:
             --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.malformedPendingOwnerAndIdentityMismatchFailClosed' \
             --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.invalidArtifactFactsFailClosedDuringFinalize' \
             --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.classifyReturnsFourRecoveryStatusesWithoutSideEffects' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.classifyReturnsUnknownWhenDirectoryNotReadable' \
             --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.abandonCleansOnlyExplicitCurrentInvocationPaths' \
             --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.abandonRejectsArbitraryOutputsFiles' \
             --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.cleanupFailureIsObservableWithoutFalseSuccess' \
             --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.invalidRecoveryActionExitsNonZeroWithBoundedErrorEvidence' \
+            --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.writePendingAndFinalizeThroughSystemSymlinkedStorageRoot' \
             --tests 'cn.allinmc.loom.engine.ArtifactManifestPublisherTest.twoJvmCompetitionPublishesAtMostOnceAndAllowsOnlyMatchingIdempotency' \
             :engine:checkstyleMain \
             :engine:checkstyleTest \

@@ -289,7 +289,7 @@ class ArtifactManifestPublisherTest {
     }
 
     @Test
-    @DisplayName("classify 应只读返回 COMMITTED、INCOMPLETE、CORRUPT 和 UNKNOWN")
+    @DisplayName("classify 应只读返回 COMMITTED、INCOMPLETE 和 CORRUPT")
     void classifyReturnsFourRecoveryStatusesWithoutSideEffects() throws Exception {
         ArtifactPublicationResult committed = publish("classify-committed", "target", VALID_JAR, ArtifactPublicationRequest.Mode.SHARED);
         Path committedPending = ArtifactManifestPublisher.writePending(
@@ -320,7 +320,11 @@ class ArtifactManifestPublisherTest {
                 ArtifactManifestPublisher.classify(
                         storageRoot, "classify-corrupt", "target", corruptPending, limits()),
                 "CORRUPT");
+    }
 
+    @Test
+    @DisplayName("classify 应在目录权限不可读时返回 UNKNOWN")
+    void classifyReturnsUnknownWhenDirectoryNotReadable() throws Exception {
         ArtifactPublicationResult unknown = publish("classify-unknown", "target", VALID_JAR, ArtifactPublicationRequest.Mode.SHARED);
         Path unknownPending = ArtifactManifestPublisher.writePending(
                 storageRoot, verifiedManifest("classify-unknown", "target", unknown));
@@ -675,6 +679,8 @@ class ArtifactManifestPublisherTest {
     private Process startStressProcess(
             String variant, String invocationId, String targetToken, Path rendezvous, String workerId) throws IOException {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        // 每个 worker 的 stderr 落到独立文件，崩溃时可查文件诊断，避免并发写同一文件与污染 CI 日志
+        Path stderr = rendezvous.resolve("stderr-" + workerId + ".log");
         return new ProcessBuilder(
                         java,
                         "-cp",
@@ -686,7 +692,7 @@ class ArtifactManifestPublisherTest {
                         targetToken,
                         rendezvous.toString(),
                         workerId)
-                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(stderr.toFile())
                 .start();
     }
 
@@ -804,6 +810,8 @@ class ArtifactManifestPublisherTest {
     private Process startRecoveryProcess(
             Path rendezvous, String workerId, String action, String invocationId, String targetToken, String digest) throws IOException {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        // 每个 worker 的 stderr 落到独立文件，崩溃时可查文件诊断，避免并发写同一文件与污染 CI 日志
+        Path stderr = rendezvous.resolve("stderr-" + workerId + ".log");
         return new ProcessBuilder(
                         java,
                         "-cp",
@@ -816,7 +824,7 @@ class ArtifactManifestPublisherTest {
                         digest,
                         workerId,
                         action)
-                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(stderr.toFile())
                 .start();
     }
 

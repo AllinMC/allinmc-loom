@@ -30,6 +30,7 @@ P1 / Phase 7 · 上位规格：[FR-09 构件引擎](artifact-engine.md) · 前�
 
 - 生产协议接收：显式本地根、调用 ID、目标 token、预期 `ArtifactDigest`（可空表示未知摘要）、受控 JAR 结构限制和发布模式。调用 ID/目标 token 先按固定字符集和长度校验；路径只由固定目录名、已校验 token 和摘要派生，不拼接自由文本。
 - 根、调用目录和目标目录不得是符号链接；拒绝目录外逃逸、绝对/`..` 路径、普通文件冒充目录、既有 marker 不匹配和跨调用路径。每次清理只接受当前调用/当前尝试的已绑定路径，不能根据目录扫描结果扩大范围。
+  - 符号链接防护的边界：本契约防御的是存储根**本体及其内部**（`invocations/`、`objects/`、`targets/`、`manifests/` 等引擎管理子树）被植入符号链接，导致共享对象被重定向到存储根之外或清理误删外部文件。存储根**之上的祖先系统前缀**（如 macOS 上 `/var` 指向 `/private/var`、`/tmp` 为符号链接）属于操作系统固定布局，与解析后的真实路径指向同一物理位置，不属于本威胁模型；协议在入口将祖先前缀解析为真实路径（`toRealPath`），本体及内部的符号链接仍按 `NOFOLLOW_LINKS` 语义 fail closed 拒绝。
 - 调用目录的 owner marker 使用同目录、不可变的调用 ID/协议版本投影；创建已存在的合法目录必须 fail closed 或换用新调用 ID。marker 不作为内容键，不包含机器路径或时间。
 - FR-24 可以在 engine 提供不依赖 Gradle 的发布协议，在 Gradle adapter 由现有调用级 Provider 显式传入根和 ID；不把 Project、Task、Configuration 或 BuildService 带入 engine。是否接到正式任务留待后续范围确认。
 

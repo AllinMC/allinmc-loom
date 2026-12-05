@@ -563,7 +563,10 @@ public final class ArtifactManifestPublisher {
             return ArtifactStorageRoots.resolveAncestorRealPath(
                     absolute, candidate -> attributes(candidate, fieldPath));
         } catch (java.io.UncheckedIOException exception) {
-            throw manifestError(ArtifactManifestException.PATH_CODE, fieldPath, "无法解析路径祖先的真实路径", exception.getCause());
+            // toRealPath 的底层失败是环境性 I/O 故障（祖先竞态删除、符号链接成环、权限等），
+            // 按恢复分类契约属"未知 I/O、路径竞态或文件系统语义无法确认"，归 UNKNOWN 而非
+            // 数据结构不一致的 CORRUPT/PATH，避免把本可恢复的竞态现场误判为损坏。
+            throw unknown(fieldPath, "无法解析路径祖先的真实路径", exception.getCause());
         }
     }
 

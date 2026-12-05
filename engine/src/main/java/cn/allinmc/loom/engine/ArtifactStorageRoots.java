@@ -35,6 +35,10 @@ final class ArtifactStorageRoots {
      * 调用方的读取实现按自身协议 fail-closed 抛出。{@link Path#toRealPath} 的底层
      * {@link IOException} 包装为 {@link UncheckedIOException} 抛出，由调用方映射为
      * 自身协议的路径错误。
+     *
+     * <p><b>调用契约</b>：传入的 {@code absolute} 必须先经 {@code toAbsolutePath().normalize()}
+     * 规范化。本方法按逐级文件名拼回缺失尾部，若路径仍含 {@code .}/{@code ..} 等未规范化
+     * 组件，拼回会产生语义错误的结果；当前两个调用方均在使用前先 normalize。
      */
     static Path resolveAncestorRealPath(
             Path absolute, Function<Path, BasicFileAttributes> attributeReader) {
@@ -48,7 +52,13 @@ final class ArtifactStorageRoots {
             if (attributeReader.apply(existing) != null) {
                 break;
             }
-            missing.push(existing.getFileName());
+            Path fileName = existing.getFileName();
+            if (fileName == null) {
+                // 已退化到文件系统根仍未命中已存在祖先（理论上根总存在会先行 break），
+                // 防御性早退，避免向 missing 压入 null 组件。
+                break;
+            }
+            missing.push(fileName);
             existing = existing.getParent();
         }
         if (existing == null) {
