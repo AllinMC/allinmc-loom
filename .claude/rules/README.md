@@ -13,6 +13,6 @@
 | [static-analysis.md](static-analysis.md) | **风格漂移**：格式化与静态检查工具链 + CI 门禁 |
 | [comments.md](comments.md) | 注释中文 |
 | [config-files.md](config-files.md) | YAML 配置规范 |
-| [git-commit.md](git-commit.md) | **提交信息规范**、**逻辑提交粒度**、**主线历史整理**、**文档入库边界**与**禁止擅自开 PR / 破坏性操作** |
+| [git-commit.md](git-commit.md) | **提交信息规范**、**逻辑提交粒度**、**改动一律走 PR + Squash merge**、**文档入库边界**与**禁止擅自开 PR / 破坏性操作** |
 
 > 从 [PRD §4](../../docs/PRD.md#4-功能需求fr) 进入每条 FR 的主规格。完整演进与维护流程见 [贡献指南](../../CONTRIBUTING.md)，文档变更做[本地手动核对](../../CONTRIBUTING.md#文档一致性手动检查)，不改变既有质量门禁。
