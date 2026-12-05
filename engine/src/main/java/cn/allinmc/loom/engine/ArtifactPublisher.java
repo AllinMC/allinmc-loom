@@ -65,7 +65,7 @@ public final class ArtifactPublisher {
         if (request == null) {
             throw pathFailure("request", "发布请求不能为空", null);
         }
-        Path root = absolute(request.storageRoot());
+        Path root = resolveStorageRoot(request.storageRoot());
         ensureDirectory(root, "storageRoot");
         Path invocations = root.resolve(INVOCATIONS_DIRECTORY);
         ensureDirectory(invocations, INVOCATIONS_DIRECTORY);
@@ -87,6 +87,38 @@ public final class ArtifactPublisher {
             return path.toAbsolutePath().normalize();
         } catch (RuntimeException exception) {
             throw pathFailure("storageRoot", "存储根路径无法规范化", exception);
+        }
+    }
+
+    /**
+     * 解析存储根的真实路径：祖先前缀中的系统符号链接（如 macOS 的 {@code /var} 指向
+     * {@code /private/var}）经 {@link Path#toRealPath} 还原为真实路径，但存储根本体
+     * 若为符号链接仍拒绝跟随。威胁模型只防御存储根本体及内部被植入符号链接导致的对象
+     * 存储逃逸；祖先系统前缀与解析后的真实路径指向同一位置，不改变存储根的实际落点，
+     * 因而不属于该威胁模型。
+     */
+    private static Path resolveStorageRoot(Path storageRoot) {
+        Path absolute = absolute(storageRoot);
+        Path resolved = resolveAncestorRealPath(absolute, "storageRoot");
+        BasicFileAttributes attributes = readAttributes(resolved, "storageRoot");
+        if (attributes != null && attributes.isSymbolicLink()) {
+            throw pathFailure("storageRoot", "存储根不得为符号链接", null);
+        }
+        return resolved;
+    }
+
+    /**
+     * 将绝对路径的祖先前缀解析为真实路径，叶子组件保持字面名称不做符号链接跟随。
+     * 纯路径运算委托 {@link ArtifactStorageRoots} 共享实现，祖先存在性判定复用本协议
+     * 按 {@link LinkOption#NOFOLLOW_LINKS} 语义的属性读取；真实路径解析的底层 I/O
+     * 失败在此映射为本协议的路径错误。
+     */
+    private static Path resolveAncestorRealPath(Path absolute, String fieldPath) {
+        try {
+            return ArtifactStorageRoots.resolveAncestorRealPath(
+                    absolute, candidate -> readAttributes(candidate, fieldPath));
+        } catch (java.io.UncheckedIOException exception) {
+            throw pathFailure(fieldPath, "无法解析存储根祖先的真实路径", exception.getCause());
         }
     }
 
@@ -204,13 +236,8 @@ public final class ArtifactPublisher {
         if (stagedInput == null) {
             throw pathFailure("stagedInput", "暂存路径不能为空", null);
         }
-        Path staged;
-        try {
-            staged = stagedInput.toAbsolutePath().normalize();
-        } catch (RuntimeException exception) {
-            throw pathFailure("stagedInput", "暂存路径无法规范化", exception);
-        }
-        Path work = absolute(request.storageRoot())
+        Path staged = resolveStagedInput(stagedInput);
+        Path work = resolveStorageRoot(request.storageRoot())
                 .resolve(INVOCATIONS_DIRECTORY)
                 .resolve(request.invocationId())
                 .resolve(TARGETS_DIRECTORY)
@@ -222,10 +249,7 @@ public final class ArtifactPublisher {
             throw pathFailure("stagedInput", "暂存路径必须位于当前目标 work 目录", null);
         }
         validateStagedAncestors(work, staged);
-        BasicFileAttributes attributes = readAttributes(staged, "stagedInput");
-        if (attributes == null || attributes.isSymbolicLink() || !attributes.isRegularFile()) {
-            throw pathFailure("stagedInput", "暂存路径必须是普通文件且不得为符号链接", null);
-        }
+        requireRegularStagedFile(staged);
         return staged;
     }
 
@@ -233,21 +257,35 @@ public final class ArtifactPublisher {
         if (stagedInput == null) {
             throw pathFailure("stagedInput", "暂存路径不能为空", null);
         }
-        Path staged;
-        try {
-            staged = stagedInput.toAbsolutePath().normalize();
-        } catch (RuntimeException exception) {
-            throw pathFailure("stagedInput", "暂存路径无法规范化", exception);
-        }
+        Path staged = resolveStagedInput(stagedInput);
         if (!staged.startsWith(context.work()) || staged.equals(context.work())) {
             throw pathFailure("stagedInput", "暂存路径必须位于当前目标 work 目录", null);
         }
         validateStagedAncestors(context.work(), staged);
+        requireRegularStagedFile(staged);
+        return staged;
+    }
+
+    /**
+     * 将暂存输入路径的祖先前缀解析为真实路径，与基于真实存储根派生的 work 目录保持
+     * 一致的前缀比较基准；叶子组件保持字面名称，其是否符号链接由
+     * {@link #requireRegularStagedFile} 按 {@link LinkOption#NOFOLLOW_LINKS} 语义拒绝。
+     */
+    private static Path resolveStagedInput(Path stagedInput) {
+        Path absolute;
+        try {
+            absolute = stagedInput.toAbsolutePath().normalize();
+        } catch (RuntimeException exception) {
+            throw pathFailure("stagedInput", "暂存路径无法规范化", exception);
+        }
+        return resolveAncestorRealPath(absolute, "stagedInput");
+    }
+
+    private static void requireRegularStagedFile(Path staged) {
         BasicFileAttributes attributes = readAttributes(staged, "stagedInput");
         if (attributes == null || attributes.isSymbolicLink() || !attributes.isRegularFile()) {
             throw pathFailure("stagedInput", "暂存路径必须是普通文件且不得为符号链接", null);
         }
-        return staged;
     }
 
     private static void validateStagedAncestors(Path work, Path staged) {

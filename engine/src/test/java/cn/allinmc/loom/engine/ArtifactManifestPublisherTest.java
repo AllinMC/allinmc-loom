@@ -20,6 +20,7 @@ import java.nio.file.WatchEvent;
 import java.nio.file.WatchKey;
 import java.nio.file.WatchService;
 import java.nio.file.attribute.FileTime;
+import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermission;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -81,6 +82,40 @@ class ArtifactManifestPublisherTest {
         assertTrue(Files.isRegularFile(finalManifest("pending-basic", "target"), LinkOption.NOFOLLOW_LINKS), "最终清单必须是普通文件");
         assertFalse(Files.exists(firstPending, LinkOption.NOFOLLOW_LINKS), "当前尝试完成后必须删除其临时清单");
         assertTrue(Files.exists(secondPending, LinkOption.NOFOLLOW_LINKS), "其他尝试的临时清单不得被误删");
+    }
+
+    @Test
+    @DisplayName("穿过系统符号链接祖先的存储根应正常写入待发布清单并提交")
+    void writePendingAndFinalizeThroughSystemSymlinkedStorageRoot() throws Exception {
+        assumeTrue(supportsSymlinks(), "当前文件系统不支持符号链接时跳过本例");
+        Path realBase = Files.createTempDirectory("allinmc-manifest-realbase-");
+        try {
+            Path link = realBase.getParent().resolve("link-" + realBase.getFileName());
+            Files.createSymbolicLink(link, realBase);
+            try {
+                Path symlinkedRoot = link.resolve("storage");
+                ArtifactPublicationResult result = new ArtifactPublisher().publish(
+                        new ArtifactPublicationRequest(
+                                symlinkedRoot, "symlinked-invocation", "target", independentSha256(VALID_JAR),
+                                ArtifactPublicationRequest.Mode.SHARED, limits()),
+                        VALID_JAR);
+                ArtifactInvocationManifest manifest = verifiedManifest("symlinked-invocation", "target", result);
+
+                Path pending = ArtifactManifestPublisher.writePending(symlinkedRoot, manifest);
+                assertTrue(Files.isRegularFile(pending, LinkOption.NOFOLLOW_LINKS), "穿符号链接的存储根必须能写入待发布清单");
+
+                assertStatus(
+                        ArtifactManifestPublisher.finalizeManifest(symlinkedRoot, "symlinked-invocation", "target", pending, limits()),
+                        "COMMITTED");
+                Path committed = realBase.resolve("storage/manifests/symlinked-invocation/target.json");
+                assertTrue(Files.isRegularFile(committed, LinkOption.NOFOLLOW_LINKS), "最终清单必须落在符号链接指向的真实位置");
+                assertFalse(Files.exists(pending, LinkOption.NOFOLLOW_LINKS), "提交后必须删除当前待发布清单");
+            } finally {
+                Files.deleteIfExists(link);
+            }
+        } finally {
+            deleteRecursively(realBase);
+        }
     }
 
     @Test
@@ -290,6 +325,9 @@ class ArtifactManifestPublisherTest {
         Path unknownPending = ArtifactManifestPublisher.writePending(
                 storageRoot, verifiedManifest("classify-unknown", "target", unknown));
         Path unknownRoot = unknownPending.getParent();
+        assumeTrue(
+                Files.getFileStore(unknownRoot).supportsFileAttributeView(PosixFileAttributeView.class),
+                "当前文件系统不支持 POSIX 权限，跳过 UNKNOWN 权限证据");
         Set<PosixFilePermission> originalPermissions = Files.getPosixFilePermissions(unknownRoot);
         try {
             Files.setPosixFilePermissions(unknownRoot, EnumSet.of(PosixFilePermission.OWNER_WRITE));
@@ -835,6 +873,27 @@ class ArtifactManifestPublisherTest {
             return java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
         } catch (NoSuchAlgorithmException exception) {
             throw new AssertionError("运行时必须提供 SHA-256", exception);
+        }
+    }
+
+    private static void deleteRecursively(Path root) throws IOException {
+        if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        try (Stream<Path> paths = Files.walk(root)) {
+            paths.sorted((first, second) -> Integer.compare(second.getNameCount(), first.getNameCount()))
+                    .forEach(path -> {
+                        try {
+                            Files.deleteIfExists(path);
+                        } catch (IOException exception) {
+                            throw new RuntimeException(exception);
+                        }
+                    });
+        } catch (RuntimeException exception) {
+            if (exception.getCause() instanceof IOException ioException) {
+                throw ioException;
+            }
+            throw exception;
         }
     }
 }
