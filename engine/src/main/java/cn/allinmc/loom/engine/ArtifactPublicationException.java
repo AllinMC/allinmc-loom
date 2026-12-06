@@ -12,6 +12,9 @@ public final class ArtifactPublicationException extends RuntimeException {
     public static final String CONFLICT_CODE = "AICL-ARTIFACT-CONFLICT";
     public static final String SHARED_UNSUPPORTED_CODE = "AICL-ARTIFACT-SHARED-UNSUPPORTED";
     public static final String PUBLISH_CODE = "AICL-ARTIFACT-PUBLISH";
+    public static final String PUBLISH_PERMISSION_CODE = "AICL-ARTIFACT-PUBLISH-PERMISSION";
+    public static final String PUBLISH_SPACE_CODE = "AICL-ARTIFACT-PUBLISH-SPACE";
+    public static final String PUBLISH_UNKNOWN_CODE = "AICL-ARTIFACT-PUBLISH-UNKNOWN";
 
     private final String code;
     private final String fieldPath;

@@ -30,6 +30,7 @@ G7 和 G8 已在本机 Linux／Minecraft `1.21.11`／Fabric Loader `0.20.1`／Ja
 - 按 [§8.16](fabric-target.md#816-fr-34-linux-服务端验证入口)核对合成进程守门、超时／失败清理、同目标并发隔离及 Gradle 缓存／项目隔离。独立消费者构建和[启动前复验](fabric-target.md#818-linux-服务端启动前置复验非-g7)不能计作 G7。
 - **G7** 只认同一次真实执行中的就绪行、回环可连、模组初始化 nonce、stdin `stop`、退出 `0` 和资源清理；随后才写 `server-smoke.json`，能复核运行 Java、精确目标、实际输入摘要、provenance、日志与探针。实际运行模组的字节须与该次发布对象匹配。
 - **G8** 只认本机 Linux 单目标技术门禁。[§8.19](fabric-target.md#819-linux-服务端实机验收)为 2026-11-21 唯一一次获准真实启动及全量回归证据，真实任务在 Isolated Projects 下首次保存配置缓存，复用／并发证据来自其他明示用例，不声称实机第二次运行。成功不触发正式支持、分发或 FR-11；[客户端](client-smoke.md)另立未验证项。
+- **实机留档**：后续授权的真实 G7 复跑，执行后应按[实机留档运行证据模板](../evidence/linux-server-smoke-template.md)逐项填充并归档，覆盖 nonce、回环、stdin `stop` 退出码、模组 SHA-256 与发布对象一致性、运行时长、环境（OS/Java/Fabric Loader 版本）、EULA 授权确认与可复核产物落点。真实 G7 须用户本人 EULA 授权；CI 合成服务端只验证机制，不替代真实 G7。2026-11-21 那次实机的原始证据由维护者本地留存，仓库内尚无按该模板填充的可复核产物。
 
 ## 6. 风险 / 待定
 

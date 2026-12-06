@@ -53,6 +53,8 @@
 
 未运行原仓库 JUnit、Spotless、完整候选门禁或托管 CI。Engine 的命中用合成官方响应；TestKit 证明接线及守卫，不代替真实 v2 与真实 WCPE 原件命中。FR-36 仍阻塞，FR-45 仍为开发中、未发版。
 
+**发行范围**：鉴于本 FR 证据等级最低（隔离替代证据、不能记作原仓库门禁通过；真实 v2 与真实 WCPE 原件命中未验；标准 JUnit/TestKit/Checkstyle/Spotless/`validatePlugins` 与真实命中均待补，其中真实命中需联网与精确版本原件），FR-45 **不纳入 0.1.0 发行范围，推至 0.1.0 之后**。在补齐上述待验项并按 [release-gates](release-gates.md) 取得实测与审批证据前，不得登记为已交付；本标注不改变其"开发中、未发版"状态，仅明确发行排期边界。
+
 ## 6. 风险 / 待定
 
 旧示例用 `top.wcpe.loom`、Yarn、Loader `0.16.10` 和 `minecraft`／`mappings`／`modImplementation`，不是本项目的固定正式目标。即使命中，仍须迁移目标、源码命名空间、依赖与构建任务；不会让只替换插件 ID 的旧工程直接运行。不能安全读取的文件系统走原官方下载，本轮不外推其他平台。

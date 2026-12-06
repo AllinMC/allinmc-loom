@@ -2,8 +2,6 @@ package cn.allinmc.loom.engine;
 
 import cn.allinmc.loom.engine.internal.artifact.JarArtifactVerifier;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileStore;
@@ -25,6 +23,21 @@ public final class ArtifactPublisher {
     static final String WORK_DIRECTORY = "work";
     static final String OUTPUTS_DIRECTORY = "outputs";
     static final String MANIFEST_ENTRY = JarArtifactVerifier.MANIFEST_ENTRY;
+
+    private final ArtifactPublicationFileOps fileOps;
+
+    /** 生产入口：使用纯委托 {@link Files} 的系统文件操作，行为与直接调用逐字节等价。 */
+    public ArtifactPublisher() {
+        this(ArtifactPublicationFileOps.system());
+    }
+
+    /**
+     * 测试专用入口：注入自定义 {@link ArtifactPublicationFileOps} 以在发布动作的 I/O 点
+     * 制造受控故障。仅在测试代码中经包私有路径使用；生产永远走 {@link #ArtifactPublisher()}。
+     */
+    ArtifactPublisher(ArtifactPublicationFileOps fileOps) {
+        this.fileOps = java.util.Objects.requireNonNull(fileOps, "fileOps");
+    }
 
     public ArtifactPublicationResult publish(ArtifactPublicationRequest request, byte[] bytes) {
         Context context = prepare(request);
@@ -349,7 +362,7 @@ public final class ArtifactPublisher {
         }
         ensureSharedLinkCapability(staged, sharedPrefix);
         try {
-            Files.createLink(sharedTarget, staged);
+            fileOps.createLink(sharedTarget, staged);
         } catch (FileAlreadyExistsException exception) {
             return reuseShared(context.root(), sharedTarget, staged, validated, request.limits(), null);
         } catch (UnsupportedOperationException exception) {
@@ -363,10 +376,10 @@ public final class ArtifactPublisher {
         return sharedResult(context.root(), sharedTarget, published);
     }
 
-    private static void ensureSharedLinkCapability(Path staged, Path sharedParent) {
+    private void ensureSharedLinkCapability(Path staged, Path sharedParent) {
         try {
-            FileStore stagedStore = Files.getFileStore(staged);
-            FileStore sharedStore = Files.getFileStore(sharedParent);
+            FileStore stagedStore = fileOps.getFileStore(staged);
+            FileStore sharedStore = fileOps.getFileStore(sharedParent);
             if (!stagedStore.equals(sharedStore)) {
                 throw sharedUnsupported("objects", "暂存文件与共享对象不在同一文件系统", null);
             }
@@ -381,9 +394,9 @@ public final class ArtifactPublisher {
         Path probeSource = null;
         Path probeTarget = null;
         try {
-            probeSource = Files.createTempFile(sharedParent, ".allinmc-link-probe-", ".source");
+            probeSource = fileOps.createTempFile(sharedParent, ".allinmc-link-probe-", ".source");
             probeTarget = sharedParent.resolve(".allinmc-link-probe-" + UUID.randomUUID() + ".target");
-            Files.createLink(probeTarget, probeSource);
+            fileOps.createLink(probeTarget, probeSource);
             BasicFileAttributes attributes = readAttributes(probeTarget, OBJECTS_DIRECTORY);
             if (attributes == null || attributes.isSymbolicLink() || !attributes.isRegularFile()) {
                 throw publishFailure("objects", "共享能力探针未生成普通文件", null);
@@ -401,13 +414,13 @@ public final class ArtifactPublisher {
         cleanupProbe(probeTarget, probeSource, null);
     }
 
-    private static void cleanupProbe(Path probeTarget, Path probeSource, Throwable original) {
+    private void cleanupProbe(Path probeTarget, Path probeSource, Throwable original) {
         try {
             if (probeTarget != null) {
-                Files.deleteIfExists(probeTarget);
+                fileOps.deleteIfExists(probeTarget);
             }
             if (probeSource != null) {
-                Files.deleteIfExists(probeSource);
+                fileOps.deleteIfExists(probeSource);
             }
         } catch (IOException | SecurityException cleanupFailure) {
             if (original != null) {
@@ -441,6 +454,7 @@ public final class ArtifactPublisher {
         return sharedResult(root, sharedTarget, actual);
     }
 
+
     private ArtifactPublicationResult publishPrivate(
             ArtifactPublicationRequest request,
             Context context,
@@ -453,12 +467,12 @@ public final class ArtifactPublisher {
         }
         Path temporary = null;
         try {
-            temporary = Files.createTempFile(context.outputs(), ".artifact-", ".tmp");
-            copyFile(staged, temporary);
+            temporary = fileOps.createTempFile(context.outputs(), ".artifact-", ".tmp");
+            fileOps.copyFile(staged, temporary);
             ValidatedArtifact copied = verifyPublished(
                     temporary, validated, request.limits(), request.targetToken() + ".outputs");
             try {
-                Files.createLink(finalPath, temporary);
+                fileOps.createLink(finalPath, temporary);
             } catch (FileAlreadyExistsException exception) {
                 deleteTemporary(temporary, request.targetToken() + ".outputs");
                 temporary = null;
@@ -483,7 +497,7 @@ public final class ArtifactPublisher {
         }
     }
 
-    private static ArtifactPublicationResult reusePrivate(
+    private ArtifactPublicationResult reusePrivate(
             Path root,
             Path finalPath,
             Path staged,
@@ -505,16 +519,6 @@ public final class ArtifactPublisher {
         ValidatedArtifact actual = verifyPublished(finalPath, expected, limits, "outputs");
         deleteStaged(staged);
         return privateResult(root, finalPath, actual);
-    }
-
-    private static void copyFile(Path source, Path destination) throws IOException {
-        try (InputStream input = Files.newInputStream(source, LinkOption.NOFOLLOW_LINKS);
-                OutputStream output = Files.newOutputStream(
-                        destination,
-                        StandardOpenOption.WRITE,
-                        StandardOpenOption.TRUNCATE_EXISTING)) {
-            input.transferTo(output);
-        }
     }
 
     private static ValidatedArtifact verifyPublished(
@@ -561,17 +565,17 @@ public final class ArtifactPublisher {
         return absoluteRoot.relativize(absolutePath).toString().replace('\\', '/');
     }
 
-    private static void deleteStaged(Path staged) {
+    private void deleteStaged(Path staged) {
         try {
-            Files.deleteIfExists(staged);
+            fileOps.deleteIfExists(staged);
         } catch (IOException | SecurityException exception) {
             throw publishFailure("stagedInput", "无法删除当前调用暂存别名", exception);
         }
     }
 
-    private static void deleteTemporary(Path temporary, String fieldPath) {
+    private void deleteTemporary(Path temporary, String fieldPath) {
         try {
-            Files.deleteIfExists(temporary);
+            fileOps.deleteIfExists(temporary);
         } catch (IOException | SecurityException exception) {
             throw publishFailure(fieldPath, "无法删除私有发布暂存别名", exception);
         }
@@ -626,9 +630,26 @@ public final class ArtifactPublisher {
                 ArtifactPublicationException.SHARED_UNSUPPORTED_CODE, fieldPath, detail, cause);
     }
 
+    /**
+     * 归一发布期失败。仅当 cause 确为 I/O 或安全失败（{@link IOException}、
+     * {@link java.io.UncheckedIOException}、{@link SecurityException}）时，才交给
+     * {@link ArtifactPublicationFaultClassifier} 细分为权限/空间/未知 I/O；结构性失败
+     * （cause 为 {@code null}，如探针未生成普通文件）与非 I/O 的
+     * {@link UnsupportedOperationException} 不做细分，保留原 {@code PUBLISH_CODE}。
+     * 这样既不丢失环境故障的明确分类，也绝不把"能力不支持"或结构异常误归为 I/O 故障。
+     */
     private static ArtifactPublicationException publishFailure(String fieldPath, String detail, Throwable cause) {
-        return ArtifactPublicationException.of(
-                ArtifactPublicationException.PUBLISH_CODE, fieldPath, detail, cause);
+        String code = ArtifactPublicationException.PUBLISH_CODE;
+        if (isIoFamily(cause)) {
+            code = ArtifactPublicationFaultClassifier.classify(cause);
+        }
+        return ArtifactPublicationException.of(code, fieldPath, detail, cause);
+    }
+
+    private static boolean isIoFamily(Throwable cause) {
+        return cause instanceof IOException
+                || cause instanceof java.io.UncheckedIOException
+                || cause instanceof SecurityException;
     }
 
     private record Context(Path root, Path invocation, Path target, Path work, Path outputs) {

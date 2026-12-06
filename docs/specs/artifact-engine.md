@@ -34,11 +34,11 @@
 
 ## 5. 验收标准
 
-Phase 7 engine 已有 Linux 本地证据；Windows NTFS、macOS APFS 仍待实测。
+Phase 7 engine 已有 Linux 本地证据；核心恢复语义与发布专项已经跨平台 CI 在 Windows NTFS、macOS APFS 实跑，C3 中断恢复与 32 JVM 压力仍仅 Linux 实证。逐平台边界与跳过登记见[跨平台矩阵证据摘要](../evidence/cross-platform-artifact-filesystem.md)。
 
 - 按 [FR-23 的黄金向量与输入扰动](cache-key.md#5-验收标准)、[FR-24 的竞争、错误分类与私有降级](artifact-publication.md#5-验收标准)、[FR-25 的提交、恢复与隔离](invocation-recovery.md#5-验收标准)分别留证。验证对象字节、所有权、退出码和残留，不以文件存在或任务状态代替。
 - [FR-24 原专项](artifact-publication.md#本批次-engine-验收记录)与[后续 C3 Linux](invocation-recovery.md#c1c2c3-linux-验收记录)是独立批次。同输入与不同输入各 32 个独立 JVM 已在 Linux 实跑；清理隔离与中断场景也有 C2/C3 证据，不回计 FR-24 原批次。
-- `artifact-filesystem` CI（`.github/workflows/ci.yml` 第 41–106 行）只是平台路径：两组压力用例只为 Linux 启用。Windows NTFS、macOS APFS 须在实际文件系统运行对应专项，记录系统与文件系统、实跑项目和退出结果；工作流配置、跳过或 Linux 结果均不能替代。现有证据不代表跨平台验收或正式交付。
+- `artifact-filesystem` CI（`.github/workflows/ci.yml`）矩阵自提交 `b4225cd`（PR#1）起已在 ubuntu/windows/macos 三类托管运行器实跑核心专项并通过：对象发布、清单 codec/schema、finalize/幂等/冲突、classify 四分类、abandon 隔离、清理失败可观察、无效动作非零退出、双 JVM 竞争及穿系统符号链接根发布均在三平台纳入实跑。两组 32 JVM 压力用例与 C3 中断恢复仍只为 Linux 启用、未在 NTFS/APFS 实证；符号链接与 POSIX UNKNOWN 权限用例在 Windows 受门卫跳过，逐平台跳过登记见[跳过清单](../evidence/windows-macos-skip-inventory.md)。跳过、未运行或 Linux 结果均不能替代 NTFS/APFS 对应语义；现有证据不代表完整跨平台验收或正式交付。
 
 ## 6. 风险 / 待定
 
