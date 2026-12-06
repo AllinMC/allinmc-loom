@@ -65,7 +65,7 @@ P1 / Phase 7 · 上位规格：[FR-09 构件引擎](artifact-engine.md) · 前�
 - [x] 新增 engine/独立进程测试：双 miss、对象竞争、预置冲突、工作区 ID 碰撞、路径越界、符号链接和发布后暂存别名清理。
 - [x] 在真实 Linux 文件系统先验收 FR-24 单项。
 - [x] 后续 [FR-25 C3 Linux](invocation-recovery.md#c1c2c3-linux-验收记录) 补验跨调用清理隔离、清理失败注入，以及同输入／不同输入各 32 个独立 JVM 的对象和清单并发发布；不计入 FR-24 原 18 项专项，不外推至未测平台或真实权限、磁盘空间故障。
-- [ ] 补充 Windows NTFS、macOS APFS 或带对应真实挂载的独立运行器证据。跨平台 CI 路径（`.github/workflows/ci.yml` 第 41–106 行）已配置，但不是实测结果；两个 32 JVM 压力方法仅在 Linux 执行。
+- [x] 跨平台 CI（`.github/workflows/ci.yml`）自提交 `b4225cd`（PR#1）起在 ubuntu/windows/macos 实跑 `ArtifactPublisherTest` 整类及清单 codec/schema 专项并通过，覆盖对象发布、竞争、符号链接边界与显式 SHARED 硬链接断言的核心语义。仍待补：C3 中断恢复与两个 32 JVM 压力方法仅在 Linux 执行，未在 NTFS/APFS 实证；符号链接用例在 Windows 受运行时门卫、POSIX UNKNOWN 权限用例在 Windows 必然跳过，逐平台登记见[跳过清单](../evidence/windows-macos-skip-inventory.md)。
 - [x] 本批文档同步 FR-24 状态、API/架构边界和未发布变更日志；不把后续 FR-25 实施计入本批。
 
 ## 5. 验收标准
@@ -77,7 +77,7 @@ P1 / Phase 7 · 上位规格：[FR-09 构件引擎](artifact-engine.md) · 前�
 - 私有副本在最终发布前完成长度、SHA-256 和格式复验；不完整或复验失败时没有成功引用。
 - 两组至少 32 个独立进程的同输入压力与不同输入压力通过：唯一工作区、无全局锁、摘要一致、无半成品可见、任一调用清理不影响其他调用。
 - 进程中断、跨 FileStore/不支持共享原语和异常清理测试都有明确退出码及残留判定；不把进程 kill 结果扩展为断电耐久性结论。
-- Linux、Windows NTFS、macOS APFS 分别有真实运行证据；缺平台证据时只能标记待补，不得标记 FR-24 或 Phase 7 通过。
+- 对象发布与清单核心语义在 Linux、Windows NTFS、macOS APFS 分别有跨平台 CI 实跑证据（见[跨平台矩阵证据摘要](../evidence/cross-platform-artifact-filesystem.md)）；但 32 进程压力与 C3 中断恢复仍仅 Linux 实证、真实权限／空间故障注入未覆盖，且符号链接/POSIX 用例在 Windows 存在跳过缺口，故 FR-24 与 Phase 7 仍不得标记跨平台通过，仅登记已实证的核心语义边界。
 - FR-23、FR-24 专项和 Phase 0–6 回归通过后，才可进入 FR-25 规格与实现；不注册正式 `loomBuild`，不声明真实工具链或公共报告。
 
 ### 本批次 engine 验收记录
@@ -88,7 +88,9 @@ P1 / Phase 7 · 上位规格：[FR-09 构件引擎](artifact-engine.md) · 前�
 - engine 回归：26 个 JUnit XML 套件、593/593 项通过，失败、错误、跳过均为 0；`checkstyleMain`、`checkstyleTest` 和 `spotlessCheck` 通过。
 - 最新加固后的专项与 engine 回归原始日志由维护者本地留存；这些过程证据不属于发布内容。复跑命令见根[维护指南](../../CONTRIBUTING.md#5-测试与质量)。
 
-这是 FR-24 单项的历史基线：当时未运行 32 进程压力、跨调用清理隔离、Windows NTFS、macOS APFS 或真实权限／空间故障注入，也未纳入 FR-25 和正式 Gradle 接线。后续 [C3 Linux 证据](invocation-recovery.md#c1c2c3-linux-验收记录) 不回计此批；Windows NTFS、macOS APFS 和真实权限／空间故障注入仍不计为通过。Phase 8 的最终模组发布是独立接线，不改变本 FR 的 engine 范围。
+这是 FR-24 单项的历史基线：当时未运行 32 进程压力、跨调用清理隔离、Windows NTFS、macOS APFS 或真实权限／空间故障注入，也未纳入 FR-25 和正式 Gradle 接线。后续 [C3 Linux 证据](invocation-recovery.md#c1c2c3-linux-验收记录) 不回计此批。
+
+其后，跨平台 CI 自提交 `b4225cd`（PR#1）起已在 ubuntu/windows/macos 实跑 `ArtifactPublisherTest` 整类及清单 codec/schema 专项并通过，对象发布、竞争、路径/符号链接边界与显式 SHARED 硬链接断言的核心语义已在三类文件系统取得实跑证据（含显式硬链接断言，见[跨平台矩阵证据摘要](../evidence/cross-platform-artifact-filesystem.md)）。但 C3 中断恢复、两个 32 JVM 压力方法与真实权限／空间故障注入仍仅 Linux 或未覆盖，符号链接/POSIX 用例在 Windows 的跳过缺口见[跳过清单](../evidence/windows-macos-skip-inventory.md)；上述未覆盖项仍不计为通过。Phase 8 的最终模组发布是独立接线，不改变本 FR 的 engine 范围。
 
 ## 6. 风险 / 待定
 

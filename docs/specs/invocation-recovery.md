@@ -195,15 +195,15 @@ VERIFIED -> FAILED
 - [x] C3：实现受控独立进程中断/重启测试与 Linux 证据收集。
 - [x] C3 Linux 补验：清理失败注入、半写/started 后中断、无效动作非零退出码。
 - [x] C3 Linux 压力：同输入和不同输入各 32 个独立 JVM，验证唯一工作区、清单完整性、摘要一致性和无半成品残留。
-- [x] 建立 Ubuntu/Windows/macOS 跨平台 CI 验收路径；Windows NTFS 和 macOS APFS 仍待实际运行补验，未据此标记 FR-25 通过。
-- [ ] 后续补验：Windows/macOS 文件系统。
+- [x] 建立 Ubuntu/Windows/macOS 跨平台 CI 验收路径，并自提交 `b4225cd`（PR#1）起在三平台实跑核心恢复语义专项（finalize/幂等/冲突/classify/abandon/清理失败/双 JVM 竞争/穿系统符号链接根）通过；登记摘要见[跨平台矩阵证据摘要](../evidence/cross-platform-artifact-filesystem.md)。
+- [ ] 后续补验：Windows/macOS 的 C3 中断恢复与 32 JVM 压力（当前仅 Linux 实证），以及 Windows 上受门卫跳过的符号链接/POSIX UNKNOWN 用例的有效证据（见[跳过清单](../evidence/windows-macos-skip-inventory.md)）；未补齐前不标记 FR-25 跨平台通过。
 - [x] 本批文档同步：更新 PRD、ARCHITECTURE、API、DECISIONS、CHANGELOG 和维护门禁；后续 FR-10 不计入本批。
 
-依赖顺序固定为 `C1 -> C2 -> C3`，每项先红测，再实现，再运行最窄测试和 engine 回归。上述两组 Linux 32 JVM 压力为已完成证据；跨平台 CI 路径（`.github/workflows/ci.yml` 第 41–106 行）中的压力方法仅对 Ubuntu 注册，Windows/macOS 的对应文件系统专项须实跑留证，不以配置或跳过计通过。
+依赖顺序固定为 `C1 -> C2 -> C3`，每项先红测，再实现，再运行最窄测试和 engine 回归。上述两组 Linux 32 JVM 压力为已完成证据（仅 Linux）；跨平台 CI 矩阵（`.github/workflows/ci.yml`）中的核心恢复语义专项已自提交 `b4225cd`（PR#1）起在 ubuntu/windows/macos 实跑通过，但压力方法仅对 Ubuntu 注册运行，Windows/macOS 的中断恢复与并发压力专项仍须实跑留证，不以配置、跳过或 Linux 结果计通过。
 
 ## 5. 验收标准
 
-C1/C2 engine 实现与 Linux C3 进程验收已完成，同输入和不同输入各运行了 32 个独立 JVM。跨平台 CI 矩阵（`.github/workflows/ci.yml` 第 41–106 行）仅提供验收路径，Windows NTFS、macOS APFS 仍待实际运行。
+C1/C2 engine 实现与 Linux C3 进程验收已完成，同输入和不同输入各运行了 32 个独立 JVM（仅 Linux）。跨平台 CI 矩阵（`.github/workflows/ci.yml`）自提交 `b4225cd`（PR#1）起已在 ubuntu/windows/macos 实跑核心恢复语义专项并通过，覆盖 finalize/幂等/冲突/classify 四分类/abandon/清理失败/双 JVM 竞争/穿系统符号链接根；但 C3 中断恢复与 32 JVM 压力仍仅 Linux 实证，Windows NTFS、macOS APFS 的对应语义仍待实际运行补验，逐平台跳过缺口见[跳过清单](../evidence/windows-macos-skip-inventory.md)。
 
 ### 7.1 C1 清单模型与规范编码
 
@@ -215,7 +215,9 @@ C1/C2 engine 实现与 Linux C3 进程验收已完成，同输入和不同输入
 
 2026 年 11 月 19 日在 Linux、Java 17、Gradle 9.9.1 下完成当前 engine 验收：`ArtifactManifestCodecTest` 8/8、`ArtifactManifestSchemaTest` 2/2、`ArtifactManifestPublisherTest` 16/16、`ArtifactPublisherTest` 18/18；engine 全量 29 个 JUnit XML 套件、619/619，失败、错误、跳过均为 0。`checkstyleMain`、`checkstyleTest` 和 `spotlessCheck` 通过。
 
-C2 已验证 pending/finalize、同内容幂等、冲突闭锁、只读四分类、显式 abandon、owner/路径/构件复验和双 JVM 竞争；C3 已验证 Linux 半写/started 后清单中断、重启后 classify、清理失败注入、无效动作非零退出、显式 finalize/abandon、双 JVM 竞争及同输入/不同输入各 32 个独立 JVM 压力。过程证据由维护者本地留存，复跑命令见根[维护指南](../../CONTRIBUTING.md#5-测试与质量)；Windows NTFS 和 macOS APFS 仍未验收。
+C2 已验证 pending/finalize、同内容幂等、冲突闭锁、只读四分类、显式 abandon、owner/路径/构件复验和双 JVM 竞争；C3 已验证 Linux 半写/started 后清单中断、重启后 classify、清理失败注入、无效动作非零退出、显式 finalize/abandon、双 JVM 竞争及同输入/不同输入各 32 个独立 JVM 压力。过程证据由维护者本地留存，复跑命令见根[维护指南](../../CONTRIBUTING.md#5-测试与质量)。
+
+其后，跨平台 CI 自提交 `b4225cd`（PR#1）起在 ubuntu/windows/macos 实跑上述 C2 核心恢复语义专项并通过（finalize/幂等/冲突/classify/abandon/清理失败/双 JVM 竞争/穿系统符号链接根），索引见[跨平台矩阵证据摘要](../evidence/cross-platform-artifact-filesystem.md)；C3 中断恢复与 32 JVM 压力仍仅 Linux 实证，Windows NTFS、macOS APFS 的中断恢复/并发压力语义仍未验收，符号链接与 POSIX UNKNOWN 用例在 Windows 的跳过缺口见[跳过清单](../evidence/windows-macos-skip-inventory.md)。
 
 ### 7.2 C2 提交与恢复协议
 
@@ -238,7 +240,7 @@ C2 已验证 pending/finalize、同内容幂等、冲突闭锁、只读四分类
 7. owner marker、清单、对象和路径竞态的错误退出码与残留判定；
 8. 至少两个独立进程竞争同一清单终点的无覆盖结果。
 
-Linux 的同输入、不同输入两组各 32 个独立 JVM 压力已通过；Windows NTFS 和 macOS APFS 仍作为后续补验，补验前不得宣称 FR-25 跨平台通过。
+Linux 的同输入、不同输入两组各 32 个独立 JVM 压力已通过；核心恢复语义专项已跨平台实跑，但中断恢复与并发压力在 Windows NTFS、macOS APFS 仍作为后续补验，补齐前不得宣称 FR-25 跨平台通过。
 
 ## 6. 风险 / 待定
 
