@@ -67,7 +67,9 @@
 
 ## 5. 验收标准
 
-2026-11-18 本地离线验收通过。
+2026-11-18 本地离线验收通过（Linux 本机）。
+
+**平台边界**：锁文件的原子替换、`FileChannel.tryLock` 发布保护、符号链接/越界拒绝等文件系统语义目前仅在 Linux 本机实证；`MappingLockPublisherTest` 未纳入 `artifact-filesystem` 跨平台 CI 矩阵（该矩阵仅覆盖 `ArtifactPublisherTest`/`ArtifactManifestPublisherTest` 及清单 codec/schema），Windows NTFS、macOS APFS 的映射锁跨平台语义仍属未实测平台，不得以 Linux 结果外推。
 
 ### 6. 实施顺序与验收
 

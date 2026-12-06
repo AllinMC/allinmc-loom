@@ -74,6 +74,7 @@
 - FR-27 [Linux 服务端单目标实机验收](docs/specs/fabric-target.md#819-linux-服务端实机验收)通过：Minecraft `1.21.11` + Fabric Loader `0.20.1` 的同次真实运行验证就绪、回环连接、探针模组初始化及受控退出 `0`。G7 服务端、G8 单目标 Linux 技术门禁通过；尚未发版，不外推平台、客户端或其他目标。
 
 - 增加 FR-35 [本地 Maven 候选门禁](docs/specs/fabric-target.md#820-fr-35-常驻-maven-候选与独立安装门禁)：同次严格 `validatePlugins` 保护四个发布坐标，六个 JAR 保留 MIT 许可；独立工程验证版本化 marker 安装和配置缓存复用。提供只读手动 Linux CI 路径，不视为托管 CI 已运行或正式发版。
+- 增加 FR-34 [实机留档运行证据模板](docs/evidence/linux-server-smoke-template.md)（纯文档）：列清真实 G7 复跑需记录项（nonce、回环、stdin `stop` 退出码、模组 SHA-256 与发布对象一致性、运行时长、环境、EULA 授权确认、可复核产物落点），供授权实跑后填充；真实 G7 须用户本人 EULA 授权，CI 合成服务端只验证机制、不替代真实 G7。不新增运行证据，2026-11-21 那次实机原始证据仍由维护者本地留存。
 
 ### 变更
 
@@ -86,6 +87,8 @@
 - FR-35 候选门禁完成本机干净环境冷启动实跑：在 committed 提交的 `git archive` 干净副本上按 `.github/workflows/candidate.yml` 四步序列验证预热、消费依赖预备、清单核对与五项发布守卫、离线候选生产与独立安装，候选仓产出 13 件版本化制品。此跑暴露并修复 junit-bom 校验缺口（见“修复”段）。环境为本机 Linux + GraalVM Java 17（非 CI 的 Temurin），真实 GitHub Actions 托管冷启动仍待首次运行，不作为发版证据。详见 [FR-35 规格](docs/specs/gradle-candidate-gate.md#5-验收标准)。
 
 - 按 [ADR-0007](docs/adr/README.md#adr-0007)区分宿主路径、URI 与协议字面校验，为四份[随包 Schema](docs/API.md#随包-schema-的离线路径断言)离线注册必需路径词汇，并按职责整理内部实现包。Gradle 模块、公共 DSL／任务、公开 Java 类型及 v1/v2 wire 契约不变；注册探针通过，本轮端到端验收尚未完成。
+- 跨平台证据回填与证据归档机制（纯文档）：`artifact-filesystem` 跨平台 CI 自提交 `b4225cd`（PR#1）起已在 ubuntu/windows/macos 实跑核心专项（对象发布、清单 codec/schema、finalize/幂等/冲突、classify 四分类、abandon 隔离、清理失败、双 JVM 竞争、穿系统符号链接根）并通过；同步更正 artifact-publication/invocation-recovery/artifact-engine 中滞后的"NTFS/APFS 待实测"表述。中断恢复（C3）与 32 JVM 压力仍仅 Linux 实证、映射锁跨平台语义未纳入矩阵，未据此标记 FR-24/FR-25/Phase 7 跨平台通过。新建 [docs/evidence](docs/evidence/README.md) 归档索引，登记[跨平台矩阵证据摘要](docs/evidence/cross-platform-artifact-filesystem.md)、[fabric-real-build 联网构建摘要](docs/evidence/fabric-real-build-online.md)（run 47555520908）与 [Windows/macOS 跳过清单](docs/evidence/windows-macos-skip-inventory.md)；原始 CI 日志导出属联网待办。纯文档变更，不新增运行证据或交付状态。
+- FR-45 发行范围标注（纯文档）：FR-45 因证据等级最低（隔离替代证据、标准门禁与真实 WCPE 原件命中均未验，真实命中需联网）**不纳入 0.1.0 发行范围，推至 0.1.0 之后**；在补齐待验并按 [release-gates](docs/specs/release-gates.md) 取得实测与审批证据前不登记已交付。仅明确发行排期边界，状态仍为"开发中、未发版"，不改变实现、验收结论或其他 FR 范围。
 
 #### Phase 6 本地离线汇总验收
 

@@ -6,7 +6,7 @@
 
 AllinMC Loom 是独立的 Gradle Minecraft 模组开发插件与构建基础设施，目标是在一个简洁 DSL 下支持 Minecraft 1.6–26.x 范围内真实存在且经过验证的 Fabric、Forge、NeoForge 组合。它为多版本、多 Loader 项目提供可解释的版本与映射解析、确定性的源代码覆盖层、原生 Gradle 任务图、隔离执行、不可变构件和机器可读报告。
 
-Phase 0–3 已通过阶段验收，Phase 4–6 已通过本地离线汇总验收。Phase 7 的 engine 能力已有 Linux 进程与文件系统证据；Phase 8 已验证一个精确 Fabric 构建及 Linux 服务端和独立插件候选安装。其余范围按 [FR 登记表](#4-功能需求fr) 分别记录，不推定跨平台或其他目标可用。未正式发版；产品目标中的版本范围不是支持矩阵。
+Phase 0–3 已通过阶段验收，Phase 4–6 已通过本地离线汇总验收。Phase 7 的 engine 能力已有 Linux 进程与文件系统证据，核心发布/恢复语义并经跨平台 CI 在 Windows NTFS、macOS APFS 实跑（中断恢复与并发压力仍仅 Linux）；Phase 8 已验证一个精确 Fabric 构建及 Linux 服务端和独立插件候选安装。其余范围按 [FR 登记表](#4-功能需求fr) 分别记录，不推定跨平台或其他目标可用。未正式发版；产品目标中的版本范围不是支持矩阵。
 
 ### 非目标
 
@@ -49,7 +49,7 @@ Phase 0–3 已通过阶段验收，Phase 4–6 已通过本地离线汇总验�
 | FR-06 | Phase 4 | 自动、可解释、可锁定的映射解析 | P1 | 开发中 | FR-04 | FR-14–FR-16 离线 fixture 汇总验收通过；真实来源另见 FR-31 | [规格](specs/mapping-resolution.md) |
 | FR-07 | Phase 5 | 纯函数构建规划器、确定性 DAG 及诊断 | P1 | 开发中 | FR-04、FR-05、FR-16 | FR-17–FR-19 本地离线汇总验收；只规划，不执行 | [规格](specs/build-planning.md) |
 | FR-08 | Phase 6 | 原生 Gradle 任务图适配与 Worker 执行 | P1 | 开发中 | FR-19 | FR-20–FR-22 本地离线汇总验收，仅 fixture 入口 | [规格](specs/gradle-execution.md) |
-| FR-09 | Phase 7 | 独占工作区、不可变构件发布和故障恢复 | P1 | 开发中 | FR-08 | engine 与 Linux 进程验收已落地；NTFS/APFS 仍待实测 | [规格](specs/artifact-engine.md) |
+| FR-09 | Phase 7 | 独占工作区、不可变构件发布和故障恢复 | P1 | 开发中 | FR-08 | engine 与 Linux 进程验收已落地；核心语义已跨平台 CI 实跑，中断恢复/压力仍 Linux-only | [规格](specs/artifact-engine.md) |
 | FR-10 | Phase 8 | 后端 SPI 与首个真实现代目标 | P2 | 开发中 | FR-24、FR-25 | 首个 Linux Fabric 目标通过单目标技术验收；非正式支持 | [规格](specs/backends-first-target.md) |
 | FR-11 | Phase 9 | 独立接入 Fabric、Forge、NeoForge 后端 | P2 | 计划 | FR-27 | 未启动；先复核 Fabric 门禁、确认范围，逐个验证确切组合 | [规格](specs/loader-expansion.md) |
 | FR-12 | Phase 10 | 历史工具链与一个代表性 legacy 目标 | P2 | 计划 | FR-11 | 未启动；目标/工具版本与许可待选定 | [规格](specs/legacy-toolchains.md) |
@@ -64,8 +64,8 @@ Phase 0–3 已通过阶段验收，Phase 4–6 已通过本地离线汇总验�
 | FR-21 | Phase 6 | DAG 到固定执行骨架及失败隔离 | P1 | 开发中 | FR-20 | 本地验收；`loomBuildFixture` 只跑经过重放校验的槽位 | [规格](specs/execution-skeleton.md) |
 | FR-22 | Phase 6 | Worker 三档隔离、资源预算与 `failFast` | P1 | 开发中 | FR-21 | 本地验收；同骨架接 Worker，`failFast` 使用 Gradle 原生失败 | [规格](specs/worker-execution.md) |
 | FR-23 | Phase 7 | 规范输入键、分域白名单和 SHA-256 | P1 | 开发中 | FR-08 | 本地离线单项通过；纯值，不写文件或寻址对象 | [规格](specs/cache-key.md) |
-| FR-24 | Phase 7 | 工作区认领、完整性验证与不可覆盖发布 | P1 | 开发中 | FR-23 | engine Linux 通过；共享安全不可用时保有独立副本；跨平台待验 | [规格](specs/artifact-publication.md) |
-| FR-25 | Phase 7 | 调用清单、故障分类和显式恢复流程 | P1 | 开发中 | FR-24 | C1/C2 及 Linux C3 通过；其余文件系统只接门禁路径，未运行验收 | [规格](specs/invocation-recovery.md) |
+| FR-24 | Phase 7 | 工作区认领、完整性验证与不可覆盖发布 | P1 | 开发中 | FR-23 | engine Linux 通过；核心发布/竞争/符号链接语义已跨平台 CI 实跑，压力与中断恢复仍 Linux-only | [规格](specs/artifact-publication.md) |
+| FR-25 | Phase 7 | 调用清单、故障分类和显式恢复流程 | P1 | 开发中 | FR-24 | C1/C2 及 Linux C3 通过；核心恢复语义已跨平台 CI 实跑，中断恢复与并发压力仍 Linux-only | [规格](specs/invocation-recovery.md) |
 | FR-26 | Phase 8 | 后端 SPI、纯值能力和四角色工具链 | P2 | 开发中 | FR-24、FR-25 | 本地离线已验收；fixture registry 不证明真实目标 | [规格](specs/backend-spi.md) |
 | FR-27 | Phase 8 | 首个真实 Fabric 构建与单目标验收 | P2 | 开发中 | FR-26 | Linux 实机与本地插件候选分别通过；不扩大支持矩阵 | [规格](specs/fabric-target.md) |
 | FR-28 | Phase 8 | 官方来源、Provider、工具 API 和许可门禁 | P2 | 开发中 | FR-26 | 选定组合的来源和工具门禁已审；正式分发另审 | [规格](specs/source-approval.md) |
@@ -85,7 +85,7 @@ Phase 0–3 已通过阶段验收，Phase 4–6 已通过本地离线汇总验�
 | FR-42 | Phase 11 | 统一 JSON/NDJSON 计划、进度、诊断与执行结果 | P3 | 计划 | FR-19、FR-12 | fixture 规范 JSON 已有，通用报告/进度事件未接 | [规格](specs/machine-interface.md) |
 | FR-43 | Phase 11 | 通用 `loomBuild` / `loomVerify` / `loomReport` 与计划入口演进 | P3 | 计划 | FR-42、FR-41 | 三个通用任务未注册；保留现有专用入口与显式锁更新 | [规格](specs/unified-tasks.md) |
 | FR-44 | Phase 11 | 分层验证、支持矩阵与正式发行门禁 | P3 | 计划 | FR-43、FR-12、FR-35 | 已有本地候选/工作流配置；托管、分发材料及正式发行仍需真实证据与授权 | [规格](specs/release-gates.md) |
-| FR-45 | Phase 8 | 正式在线准备只读复用 WCPE 布局的官方 client JAR | P2 | 开发中 | FR-29、FR-30、FR-31、FR-35 | 受控命中只省一次 GET、规范结果与直下一致；接线及守卫已隔离验证，标准门禁和真实命中待验，不解锁 FR-36 | [规格](specs/wcpe-client-cache.md) |
+| FR-45 | Phase 8 | 正式在线准备只读复用 WCPE 布局的官方 client JAR | P2 | 开发中 | FR-29、FR-30、FR-31、FR-35 | 受控命中只省一次 GET、规范结果与直下一致；接线及守卫已隔离验证，标准门禁和真实命中待验，不解锁 FR-36；不纳入 0.1.0 发行范围，推至 0.1.0 之后 | [规格](specs/wcpe-client-cache.md) |
 
 ## 5. 非功能需求（NFR）
 
@@ -117,7 +117,7 @@ Phase 0–3 已通过阶段验收，Phase 4–6 已通过本地离线汇总验�
 | Phase 4 | 本地离线汇总验收通过，仅离线 fixture 契约 | [FR-06 规格](specs/mapping-resolution.md) 及 FR-14–FR-16 各规格 |
 | Phase 5 | 本地离线汇总验收 | [FR-07 规格](specs/build-planning.md) 及 FR-17–FR-19 各规格 |
 | Phase 6 | 本地离线汇总验收 | [FR-08 规格](specs/gradle-execution.md)、[CHANGELOG 汇总记录](../CHANGELOG.md#phase-6-本地离线汇总验收) |
-| Phase 7 | engine 与 Linux 进程验收通过；NTFS/APFS 未实测 | [FR-09 规格](specs/artifact-engine.md) 及 FR-23–FR-25 各规格 |
+| Phase 7 | engine 与 Linux 进程验收通过；核心发布/恢复语义已跨平台 CI 实跑，中断恢复与压力仍 Linux-only | [FR-09 规格](specs/artifact-engine.md) 及 FR-23–FR-25 各规格 |
 | Phase 8 | 固定 Fabric 单目标技术验收；服务端、候选安装证据分立 | [FR-27 规格验收矩阵](specs/fabric-target.md) 及 FR-28–FR-35、FR-45 各规格 |
 | Phase 9–11 | 未启动 | — |
 
@@ -126,7 +126,7 @@ Phase 0–3 已通过阶段验收，Phase 4–6 已通过本地离线汇总验�
 阶段导航仅以本节分期和 [§4 登记](#4-功能需求fr)的「阶段」列为准。从该列定位 Phase 0–11，再进入对应 FR 的唯一主规格查看范围、非目标、前置与验收判据。
 
 - **第一期（MVP）**：Phase 0–6，[FR-01](#4-功能需求fr) 至 [FR-08](#4-功能需求fr)。基础各期已按规定范围验收，未正式发版。[FR-05](#4-功能需求fr) 是独立源覆盖解析，不包含 Phase 8 的正式 Fabric 编译接线；Phase 4–6 的验收限于各自的本地离线契约。
-- **第二期**：Phase 7–9，[FR-09](#4-功能需求fr) 不可变构件引擎、[FR-10](#4-功能需求fr) 首个现代目标和 [FR-11](#4-功能需求fr) Loader 扩展。Phase 7 的 Linux 验收不能代替 NTFS/APFS 实测。当前技术节点为 Phase 8、固定 Fabric 单目标，构件、服务端与候选安装证据分开；[锁定正式构件离线复用](#4-功能需求fr)仍阻塞，[客户端验收](#4-功能需求fr)未授权。Phase 9 未启动，逐目标审核精确来源、工具链与运行证据。
+- **第二期**：Phase 7–9，[FR-09](#4-功能需求fr) 不可变构件引擎、[FR-10](#4-功能需求fr) 首个现代目标和 [FR-11](#4-功能需求fr) Loader 扩展。Phase 7 核心发布/恢复语义已跨平台实跑，但中断恢复与并发压力仍仅 Linux，不能视为完整 NTFS/APFS 实测。当前技术节点为 Phase 8、固定 Fabric 单目标，构件、服务端与候选安装证据分开；[锁定正式构件离线复用](#4-功能需求fr)仍阻塞，[客户端验收](#4-功能需求fr)未授权。Phase 9 未启动，逐目标审核精确来源、工具链与运行证据。
 - **第三期**：Phase 10–11，[FR-12](#4-功能需求fr) 只选一个可核验的代表性历史目标，[FR-13](#4-功能需求fr) 对应通用入口、机器接口与[分层发行门禁](#4-功能需求fr)。均未启动；计划任务名不是可运行命令，门禁设计不是运行或发行证据。
 
 ### Phase 4 分解：FR-14 → FR-15 → FR-16
@@ -143,7 +143,7 @@ Phase 0–3 已通过阶段验收，Phase 4–6 已通过本地离线汇总验�
 
 ### Phase 7 分解：FR-23 → FR-24 → FR-25
 
-严格顺序 `FR-23 → FR-24 → FR-25`。Linux 已有半写/`started` 后中断、清理失败、非零退出及同输入与不同输入各 32 个 JVM 证据；范围不外推到 NTFS、APFS 或断电耐久性。跨平台 CI 配置只是一条验收路径。本阶段分解不接通用 `loomBuild`、远程缓存、自动清扫或通用公开报告。
+严格顺序 `FR-23 → FR-24 → FR-25`。Linux 已有半写/`started` 后中断、清理失败、非零退出及同输入与不同输入各 32 个 JVM 证据；核心发布/恢复语义（finalize/幂等/冲突/classify/abandon/双 JVM 竞争/符号链接边界）已自提交 `b4225cd` 起经跨平台 CI 在 NTFS/APFS 实跑，但中断恢复与并发压力仍仅 Linux 实证，不外推到 NTFS、APFS 或断电耐久性，逐平台跳过缺口见[证据归档](evidence/README.md)。本阶段分解不接通用 `loomBuild`、远程缓存、自动清扫或通用公开报告。
 
 ### Phase 8 分解：FR-26 → FR-27 → FR-28 … → FR-35，后续 FR-36、FR-37、FR-45
 
