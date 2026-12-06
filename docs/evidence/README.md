@@ -22,6 +22,7 @@
 | [fabric-real-build-online.md](fabric-real-build-online.md) | 托管 CI 证据摘要 | FR-27 真实 Fabric 联网构建首次验收 | 单次联网构建成功；非正式支持声明 |
 | [windows-macos-skip-inventory.md](windows-macos-skip-inventory.md) | 跳过清单透明化 | engine 跨平台矩阵在 Windows/macOS 的 `assumeTrue` 跳过项 | 平台门卫清单已登记 |
 | [linux-server-smoke-template.md](linux-server-smoke-template.md) | 实机留档模板 | FR-34 Linux 服务端真实 G7 实机验收 | 模板，供授权实跑后填充 |
+| [full-reverify-local.md](full-reverify-local.md) | 本地全量复跑背书 | 全仓 check/validatePlugins（master + FR-24 改动，commit 8a875fd） | 86 套件 1101 测试 0 失败 0 错误；JUnit XML 可复核计数 |
 
 ## 待办（联网）
 
